@@ -110,11 +110,14 @@
                     </button>
                 </div>
             </div>
-            <div class="flex items-center justify-between border-b border-slate-200 pb-2">
-                <h2 class="text-sm font-bold text-slate-800"><i class="fa-solid fa-calendar-check text-emerald-600"></i> 服事輪值表</h2>
-                <div class="flex bg-slate-200 p-0.5 rounded-lg text-[11px]">
-                    <button id="filter-all-btn" onclick="filterScheduleView('all')" class="px-2.5 py-1 rounded-md bg-white font-bold">全部場次</button>
-                    <button id="filter-mine-btn" onclick="filterScheduleView('mine')" class="px-2.5 py-1 rounded-md text-slate-600">只看我的班</button>
+            <div class="flex items-center justify-between border-b border-slate-200 pb-2 gap-2">
+                <h2 class="text-sm font-bold text-slate-800 shrink-0"><i class="fa-solid fa-calendar-check text-emerald-600"></i> 服事輪值表</h2>
+                <div class="flex items-center gap-1.5">
+                    <select id="schedule-month-filter" onchange="renderScheduleCards()" class="bg-white border border-slate-300 rounded-lg px-2 py-1 text-[11px] font-semibold text-slate-700"></select>
+                    <div class="flex bg-slate-200 p-0.5 rounded-lg text-[11px] shrink-0">
+                        <button id="filter-all-btn" onclick="filterScheduleView('all')" class="px-2 py-1 rounded-md bg-white font-bold">全部</button>
+                        <button id="filter-mine-btn" onclick="filterScheduleView('mine')" class="px-2 py-1 rounded-md text-slate-600">我的班</button>
+                    </div>
                 </div>
             </div>
             <div id="schedule-cards-list" class="space-y-3.5"></div>
@@ -126,9 +129,9 @@
                 <span class="font-bold text-sm"><i class="fa-solid fa-sliders text-amber-400"></i> 管理者手動排班工作台</span>
                 <span class="bg-amber-400/20 text-amber-300 text-[10px] px-2 py-0.5 rounded-full font-bold">管理模式</span>
             </div>
-            <div class="bg-white rounded-2xl p-3 border border-slate-200 shadow-sm flex items-center justify-between text-xs font-bold">
-                <label>選擇排班週次：</label>
-                <select id="manager-week-selector" onchange="renderManagerBoard()" class="bg-slate-50 border border-slate-300 rounded-lg p-1.5"></select>
+            <div class="bg-white rounded-2xl p-3 border border-slate-200 shadow-sm flex items-center justify-between gap-2 text-xs font-bold">
+                <label class="shrink-0">選擇排班週次：</label>
+                <select id="manager-week-selector" onchange="renderManagerBoard()" class="bg-slate-50 border border-slate-300 rounded-lg p-1.5 flex-1 min-w-0"></select>
             </div>
             <div id="manager-board-container" class="space-y-4"></div>
         </section>
@@ -136,7 +139,10 @@
         <!-- TAB 4: MASTER ROSTER -->
         <section id="tab-admin" class="space-y-4 hidden">
             <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 text-emerald-900 space-y-2">
-                <div class="font-bold text-sm"><i class="fa-solid fa-file-excel"></i> 排班總表匯出</div>
+                <div class="flex items-center justify-between gap-2">
+                    <div class="font-bold text-sm"><i class="fa-solid fa-file-excel"></i> 排班總表匯出</div>
+                    <select id="admin-month-filter" onchange="renderMasterRoster()" class="bg-white border border-emerald-300 rounded-lg px-2 py-1 text-[11px] font-semibold text-emerald-900"></select>
+                </div>
                 <div class="flex gap-2">
                     <button onclick="exportCSV()" class="flex-1 bg-emerald-600 text-white py-2 rounded-xl text-xs font-medium"><i class="fa-solid fa-download"></i> 下載 CSV</button>
                     <button onclick="copyToClipboardTable()" class="flex-1 bg-white text-emerald-800 border border-emerald-300 py-2 rounded-xl text-xs font-medium"><i class="fa-solid fa-copy"></i> 複製表格</button>
@@ -161,12 +167,15 @@
         <!-- TAB 5: UNAVAILABLE SESSIONS (請假登記) -->
         <section id="tab-unavail" class="space-y-4 hidden">
             <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
-                <div class="border-b border-slate-100 pb-2">
-                    <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
-                        <i class="fa-solid fa-calendar-xmark text-rose-500 text-base"></i>
-                        <span>不可服事 / 請假場次登記</span>
-                    </h2>
-                    <p class="text-[11px] text-slate-500 mt-1">當前登記對象：<span id="unavail-user-name" class="font-bold text-emerald-700">請先選取名字</span></p>
+                <div class="border-b border-slate-100 pb-2 flex items-start justify-between gap-2">
+                    <div>
+                        <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                            <i class="fa-solid fa-calendar-xmark text-rose-500 text-base"></i>
+                            <span>不可服事 / 請假場次登記</span>
+                        </h2>
+                        <p class="text-[11px] text-slate-500 mt-1">當前登記對象：<span id="unavail-user-name" class="font-bold text-emerald-700">請先選取名字</span></p>
+                    </div>
+                    <select id="unavail-month-filter" onchange="renderUnavailDatesTab()" class="bg-slate-50 border border-slate-300 rounded-lg px-2 py-1 text-[11px] font-semibold text-slate-700 shrink-0"></select>
                 </div>
                 <div id="unavail-weeks-list" class="space-y-2 text-xs max-h-96 overflow-y-auto pr-1"></div>
                 <button onclick="saveUnavailDates()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-xl text-xs transition shadow-sm">
@@ -280,10 +289,10 @@
 
         const ROLES = ['燈光', 'VJ', 'PPR', '舞監'];
         const SESSIONS = [
-            { key: 'Thu_1930', name: '週四 19:30', day: 'Thu' },
-            { key: 'Sat_1900', name: '週六 19:00', day: 'Sat' },
-            { key: 'Sun_0930', name: '週日 09:30', day: 'Sun' },
-            { key: 'Sun_1400', name: '週日 14:00', day: 'Sun' }
+            { key: 'Thu_1930', name: '週四 19:30', day: 'Thu', masterLabel: 'Thu' },
+            { key: 'Sat_1900', name: '週六 19:00', day: 'Sat', masterLabel: 'Sat' },
+            { key: 'Sun_0930', name: '週日 09:30', day: 'Sun', masterLabel: 'Sun 上午' },
+            { key: 'Sun_1400', name: '週日 14:00', day: 'Sun', masterLabel: 'Sun 下午' }
         ];
 
         let isManagerMode = false, managerPassword = "1234", activeUserId = "";
@@ -355,9 +364,22 @@
             document.getElementById('sync-status-text').textContent = msg;
         }
 
+        function formatDateKey(d) {
+            const m = d.getMonth() + 1;
+            const day = d.getDate();
+            return d.getFullYear() <= 2026 ? `${m}/${day}` : `${d.getFullYear()}/${m}/${day}`;
+        }
+
+        function formatDateDisplay(d) {
+            return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`;
+        }
+
         function generateWeekendDates() {
-            const list = [], now = new Date(), endDate = new Date(now.getFullYear(), 11, 31);
-            let curr = new Date(now);
+            const list = [];
+            const now = new Date();
+            const targetEndYear = Math.max(2027, now.getFullYear());
+            const endDate = new Date(targetEndYear, 11, 31, 23, 59, 59);
+            let curr = new Date(now.getFullYear(), now.getMonth(), now.getDate());
             while (curr.getDay() !== 6 && curr <= endDate) curr.setDate(curr.getDate() + 1);
             let idx = 1;
             while (curr <= endDate) {
@@ -365,25 +387,44 @@
                 const sun = new Date(curr); sun.setDate(sun.getDate() + 1);
                 const thu = new Date(curr); thu.setDate(thu.getDate() - 2);
 
-                const fmt = d => `${d.getMonth() + 1}/${d.getDate()}`;
                 list.push({
                     id: idx++,
-                    label: `${sat.getMonth() + 1}月第 ${Math.ceil(sat.getDate() / 7)} 週`,
-                    thursdayStr: fmt(thu),
-                    saturdayStr: fmt(sat),
-                    sundayStr: fmt(sun)
+                    yearMonth: `${sat.getFullYear()}-${String(sat.getMonth() + 1).padStart(2, '0')}`,
+                    label: `${sat.getFullYear()}年 ${sat.getMonth() + 1}月第 ${Math.ceil(sat.getDate() / 7)} 週`,
+                    thuKey: formatDateKey(thu),
+                    satKey: formatDateKey(sat),
+                    sunKey: formatDateKey(sun),
+                    thuDisplay: formatDateDisplay(thu),
+                    satDisplay: formatDateDisplay(sat),
+                    sunDisplay: formatDateDisplay(sun)
                 });
                 curr.setDate(curr.getDate() + 7);
             }
             return list;
         }
 
+        function populateMonthFilters() {
+            const months = [...new Set(weekendDates.map(w => w.yearMonth))];
+            const optionsHtml = `<option value="all">全部月份</option>` + months.map(ym => {
+                const [y, m] = ym.split('-');
+                return `<option value="${ym}">${y}年${parseInt(m, 10)}月</option>`;
+            }).join('');
+
+            ['schedule-month-filter', 'admin-month-filter', 'unavail-month-filter'].forEach(id => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                const prev = el.value || 'all';
+                el.innerHTML = optionsHtml;
+                if ([...el.options].some(o => o.value === prev)) el.value = prev;
+            });
+        }
+
         function getWeekSessions(w) {
             return [
-                { d: w.thursdayStr, s: SESSIONS[0] },
-                { d: w.saturdayStr, s: SESSIONS[1] },
-                { d: w.sundayStr, s: SESSIONS[2] },
-                { d: w.sundayStr, s: SESSIONS[3] }
+                { keyDate: w.thuKey, displayDate: w.thuDisplay, s: SESSIONS[0] },
+                { keyDate: w.satKey, displayDate: w.satDisplay, s: SESSIONS[1] },
+                { keyDate: w.sunKey, displayDate: w.sunDisplay, s: SESSIONS[2] },
+                { keyDate: w.sunKey, displayDate: w.sunDisplay, s: SESSIONS[3] }
             ];
         }
 
@@ -393,9 +434,10 @@
                 const weekSess = getWeekSessions(w);
                 weekSess.forEach(item => {
                     allSess.push({
-                        rKey: `${item.d}_${item.s.key}`,
-                        label: `${item.d} ${item.s.name}`,
-                        weekLabel: w.label
+                        rKey: `${item.keyDate}_${item.s.key}`,
+                        label: `${item.displayDate} ${item.s.name}`,
+                        weekLabel: w.label,
+                        yearMonth: w.yearMonth
                     });
                 });
             });
@@ -403,6 +445,7 @@
         }
 
         function refreshUI() {
+            populateMonthFilters();
             renderTopUserSelector();
             populateUserSelector();
             updateProfileUI();
@@ -497,7 +540,6 @@
             syncToSupabase(); refreshUI(); showToast(`已移除義工：${volName}`);
         }
 
-        // 自動排班邏輯：加入「同場次不重複排班」防護
         function autoGenerateRoster() {
             if (!confirm("確定要自動生成智慧排班嗎？這將考慮義工不可服事時間並覆蓋現有排班！")) return;
 
@@ -507,11 +549,10 @@
             weekendDates.forEach(w => {
                 const sess = getWeekSessions(w);
                 sess.forEach(item => {
-                    const rKey = `${item.d}_${item.s.key}`;
+                    const rKey = `${item.keyDate}_${item.s.key}`;
                     rosters[rKey] = {};
 
                     ROLES.forEach(r => {
-                        // 取得目前該場次已被指派的同工 ID 陣列 (避免同一個場次重複安排同一個人)
                         const currentSessionAssignedIds = Object.values(rosters[rKey]);
 
                         const candidates = volunteers.filter(v => {
@@ -557,11 +598,13 @@
             const container = document.getElementById('schedule-cards-list'); if (!container) return;
             container.innerHTML = '';
             const curr = getActiveUser();
+            const monthFilter = document.getElementById('schedule-month-filter')?.value || 'all';
 
             weekendDates.forEach(w => {
+                if (monthFilter !== 'all' && w.yearMonth !== monthFilter) return;
                 const sess = getWeekSessions(w);
                 sess.forEach(item => {
-                    const rKey = `${item.d}_${item.s.key}`, rosterData = rosters[rKey] || {};
+                    const rKey = `${item.keyDate}_${item.s.key}`, rosterData = rosters[rKey] || {};
                     let isMine = curr && ROLES.some(r => rosterData[r] === curr.id);
                     if (scheduleFilter === 'mine' && !isMine) return;
 
@@ -584,7 +627,7 @@
 
                     const card = document.createElement('div');
                     card.className = "bg-white rounded-2xl border p-3.5 space-y-2 shadow-sm";
-                    card.innerHTML = `<div class="font-bold text-xs border-b pb-1 text-slate-800"><i class="fa-solid fa-clock text-emerald-600"></i> ${item.d} ${item.s.name}</div><div class="grid grid-cols-2 gap-2">${grid}</div>`;
+                    card.innerHTML = `<div class="font-bold text-xs border-b pb-1 text-slate-800"><i class="fa-solid fa-clock text-emerald-600"></i> ${item.displayDate} ${item.s.name}</div><div class="grid grid-cols-2 gap-2">${grid}</div>`;
                     container.appendChild(card);
                 });
             });
@@ -598,8 +641,9 @@
                 nameSpan.className = currV ? "font-bold text-emerald-700" : "font-bold text-amber-600";
             }
 
+            const monthFilter = document.getElementById('unavail-month-filter')?.value || 'all';
             const listContainer = document.getElementById('unavail-weeks-list');
-            const allSessions = getAllSessionsList();
+            const allSessions = getAllSessionsList().filter(s => monthFilter === 'all' || s.yearMonth === monthFilter);
 
             if (listContainer) {
                 const userUnavail = (currV && currV.unavail) ? currV.unavail : [];
@@ -642,13 +686,17 @@
                 return;
             }
 
+            const existingSet = new Set(currV.unavail || []);
             const checkboxes = document.querySelectorAll('.unavail-checkbox');
-            const selectedSessions = [];
             checkboxes.forEach(cb => {
-                if (cb.checked) selectedSessions.push(cb.value);
+                if (cb.checked) {
+                    existingSet.add(cb.value);
+                } else {
+                    existingSet.delete(cb.value);
+                }
             });
 
-            currV.unavail = selectedSessions;
+            currV.unavail = Array.from(existingSet);
             syncToSupabase();
             refreshUI();
             showToast(`已儲存 ${currV.name} 的場次請假設定！`);
@@ -656,8 +704,8 @@
 
         function filterScheduleView(f) {
             scheduleFilter = f;
-            document.getElementById('filter-all-btn').className = f === 'all' ? "px-2.5 py-1 rounded-md bg-white font-bold" : "px-2.5 py-1 text-slate-600";
-            document.getElementById('filter-mine-btn').className = f === 'mine' ? "px-2.5 py-1 rounded-md bg-white font-bold" : "px-2.5 py-1 text-slate-600";
+            document.getElementById('filter-all-btn').className = f === 'all' ? "px-2 py-1 rounded-md bg-white font-bold" : "px-2 py-1 text-slate-600";
+            document.getElementById('filter-mine-btn').className = f === 'mine' ? "px-2 py-1 rounded-md bg-white font-bold" : "px-2 py-1 text-slate-600";
             renderScheduleCards();
         }
 
@@ -703,13 +751,18 @@
         function renderManagerBoard() {
             const select = document.getElementById('manager-week-selector'), container = document.getElementById('manager-board-container');
             if (!container) return;
-            if (select.children.length === 0) select.innerHTML = weekendDates.map(w => `<option value="${w.id}">${w.label}</option>`).join('');
+            const prevVal = select.value;
+            select.innerHTML = weekendDates.map(w => `<option value="${w.id}">${w.label} (${w.thuDisplay}~${w.sunDisplay})</option>`).join('');
+            if (prevVal && weekendDates.some(w => String(w.id) === String(prevVal))) {
+                select.value = prevVal;
+            }
             const week = weekendDates.find(w => w.id === parseInt(select.value || "1")) || weekendDates[0];
+            if (!week) return;
             container.innerHTML = '';
             const sess = getWeekSessions(week);
 
             sess.forEach(item => {
-                const rKey = `${item.d}_${item.s.key}`, rosterData = rosters[rKey] || {};
+                const rKey = `${item.keyDate}_${item.s.key}`, rosterData = rosters[rKey] || {};
                 let html = ROLES.map(r => `
                     <div class="flex items-center justify-between p-2 bg-slate-50 border rounded-xl text-xs">
                         <span class="font-bold text-slate-700">${r}</span>
@@ -723,7 +776,7 @@
                     </div>`).join('');
                 const box = document.createElement('div');
                 box.className = "bg-white rounded-2xl border p-3.5 space-y-2 shadow-sm";
-                box.innerHTML = `<div class="font-bold text-xs border-b pb-1 text-slate-800">${item.d} ${item.s.name}</div><div class="space-y-1.5">${html}</div>`;
+                box.innerHTML = `<div class="font-bold text-xs border-b pb-1 text-slate-800">${item.displayDate} ${item.s.name}</div><div class="space-y-1.5">${html}</div>`;
                 container.appendChild(box);
             });
         }
@@ -742,13 +795,15 @@
             const tbody = document.getElementById('master-roster-tbody'); if (!tbody) return;
             tbody.innerHTML = '';
             const curr = getActiveUser();
+            const monthFilter = document.getElementById('admin-month-filter')?.value || 'all';
 
             weekendDates.forEach(w => {
+                if (monthFilter !== 'all' && w.yearMonth !== monthFilter) return;
                 const sess = getWeekSessions(w);
                 sess.forEach(item => {
-                    const rKey = `${item.d}_${item.s.key}`, rosterData = rosters[rKey] || {};
+                    const rKey = `${item.keyDate}_${item.s.key}`, rosterData = rosters[rKey] || {};
                     let tr = document.createElement('tr');
-                    let tds = `<td class="p-2 font-bold">${item.d} ${item.s.day}</td>` + ROLES.map(r => {
+                    let tds = `<td class="p-2 font-bold whitespace-nowrap">${item.displayDate} ${item.s.masterLabel || item.s.day}</td>` + ROLES.map(r => {
                         const v = volunteers.find(vol => vol.id === rosterData[r]);
                         const isSelf = v && curr && (v.id === curr.id);
                         return `<td class="p-2 ${isSelf ? 'bg-amber-100 font-bold text-amber-900' : ''}">${v ? v.name : '-'}</td>`;
@@ -762,11 +817,11 @@
             let csv = "data:text/csv;charset=utf-8,\uFEFF日期場次,燈光,VJ,PPR,舞監\n";
             weekendDates.forEach(w => {
                 getWeekSessions(w).forEach(item => {
-                    const rKey = `${item.d}_${item.s.key}`, rosterData = rosters[rKey] || {};
-                    csv += `"${item.d} ${item.s.name}",` + ROLES.map(r => `"${volunteers.find(v => v.id === rosterData[r])?.name || '-'}"`).join(',') + "\n";
+                    const rKey = `${item.keyDate}_${item.s.key}`, rosterData = rosters[rKey] || {};
+                    csv += `"${item.displayDate} ${item.s.name}",` + ROLES.map(r => `"${volunteers.find(v => v.id === rosterData[r])?.name || '-'}"`).join(',') + "\n";
                 });
             });
-            const link = document.createElement("a"); link.href = encodeURI(csv); link.download = "服事輪值表.csv";
+            const link = document.createElement("a"); link.href = encodeURI(csv); link.download = "服事輪值表_至2027年底.csv";
             document.body.appendChild(link); link.click(); document.body.removeChild(link); showToast("已下載 CSV");
         }
 
@@ -774,8 +829,8 @@
             let txt = "日期場次\t燈光\tVJ\tPPR\t舞監\n";
             weekendDates.forEach(w => {
                 getWeekSessions(w).forEach(item => {
-                    const rKey = `${item.d}_${item.s.key}`, rosterData = rosters[rKey] || {};
-                    txt += `${item.d} ${item.s.name}\t` + ROLES.map(r => volunteers.find(v => v.id === rosterData[r])?.name || '-').join('\t') + "\n";
+                    const rKey = `${item.keyDate}_${item.s.key}`, rosterData = rosters[rKey] || {};
+                    txt += `${item.displayDate} ${item.s.name}\t` + ROLES.map(r => volunteers.find(v => v.id === rosterData[r])?.name || '-').join('\t') + "\n";
                 });
             });
             navigator.clipboard.writeText(txt).then(() => showToast("已複製表格！"));
