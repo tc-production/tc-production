@@ -181,6 +181,9 @@
                 <button onclick="saveUnavailDates()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-xl text-xs transition shadow-sm">
                     <i class="fa-solid fa-floppy-disk"></i> 儲存不可服事設定
                 </button>
+                <button onclick="restoreFromLocalStorage()" class="w-full bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold py-2 rounded-xl text-xs border border-blue-200 transition flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-rotate-left"></i> 之前登記的請假不見了？按這裡從這台手機救回
+                </button>
             </div>
 
             <!-- 全員不可服事統計概況 -->
@@ -233,7 +236,7 @@
                     </div>
                     <!-- 本機救援按鈕 -->
                     <button onclick="restoreFromLocalStorage()" class="w-full bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold py-2 rounded-xl text-xs border border-blue-200 transition flex items-center justify-center gap-1.5">
-                        <i class="fa-solid fa-rotate-left"></i> 救回 / 強制載入瀏覽器舊紀錄
+                        <i class="fa-solid fa-rotate-left"></i> 救回這台裝置的舊請假紀錄
                     </button>
                 </div>
             </div>
@@ -311,53 +314,163 @@
             return volunteers.find(v => v.id === activeUserId || v.id == activeUserId) || null;
         }
 
+        // ===== 資料讀寫（防止資料遺失版） =====
+        // 規則：
+        // 1. 讀取雲端失敗時，絕不上傳任何東西（以前會用預設資料把雲端蓋掉）。
+        // 2. 每次儲存前先抓雲端最新資料，只套用「這次的改動」，再用 version 確認期間沒有別人存過；
+        //    若有人剛存過，就自動重抓再套用一次，不會蓋掉別人的資料。
+        // 3. 舊版存在這台裝置的資料（church_vols / church_rosters）不再覆寫，保留給「救回請假」使用。
+        const CACHE_KEY = 'church_cache_v2';
+        let cloudReady = false;      // 只有成功讀到雲端資料後才允許儲存
+        let cloudVersion = null;
+        let isSaving = false;
+
+        function applyState(content, version) {
+            volunteers = Array.isArray(content.volunteers) ? content.volunteers : [];
+            rosters = content.rosters || {};
+            managerPassword = content.managerPassword || managerPassword;
+            cloudVersion = version;
+            try { localStorage.setItem(CACHE_KEY, JSON.stringify({ content, version, at: Date.now() })); } catch (e) {}
+        }
+
+        async function fetchCloud() {
+            const { data, error } = await supabaseClient
+                .from('roster_data').select('content, version').eq('id', 'main_store').maybeSingle();
+            if (error) throw error;
+            return data; // null = 雲端真的還沒有這筆資料
+        }
+
         async function loadDataFromSupabase() {
-            loadFromLocal();
-
-            if (!supabaseClient) { updateSyncStatus(false, "本機暫存模式"); return; }
+            // 先顯示這台裝置上次的快取（只顯示，不上傳）
             try {
-                const { data } = await supabaseClient.from('roster_data').select('content').eq('id', 'main_store').maybeSingle();
-                if (data?.content && Array.isArray(data.content.volunteers) && data.content.volunteers.length > 0) {
-                    volunteers = data.content.volunteers;
-                    rosters = data.content.rosters || {};
-                    managerPassword = data.content.managerPassword || managerPassword;
-                    updateSyncStatus(true, "已同步 Supabase");
-                    refreshUI();
-                } else { 
-                    await syncToSupabase(); 
+                const cached = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
+                if (cached?.content?.volunteers?.length) {
+                    volunteers = cached.content.volunteers;
+                    rosters = cached.content.rosters || {};
                 }
-            } catch (err) { 
-                updateSyncStatus(false, "離線暫存模式");
+            } catch (e) {}
+            refreshUI();
+
+            if (!supabaseClient) { cloudReady = false; updateSyncStatus(false, "無法連線雲端（僅供檢視，無法儲存）"); return; }
+            try {
+                const data = await fetchCloud();
+                if (data && data.content && Array.isArray(data.content.volunteers) && data.content.volunteers.length > 0) {
+                    applyState(data.content, data.version);
+                    cloudReady = true;
+                    updateSyncStatus(true, "已同步 Supabase");
+                } else if (data === null) {
+                    // 雲端完全沒有資料時才建立初始資料；用 insert，絕不覆蓋既有資料
+                    const content = { volunteers, rosters, managerPassword };
+                    const { error } = await supabaseClient.from('roster_data').insert({ id: 'main_store', content });
+                    if (error) throw error;
+                    const fresh = await fetchCloud();
+                    applyState(fresh.content, fresh.version);
+                    cloudReady = true;
+                    updateSyncStatus(true, "已建立雲端資料");
+                } else {
+                    // 有資料列但內容異常：不要動它，請管理者處理
+                    cloudReady = false;
+                    updateSyncStatus(false, "雲端資料異常，已停止儲存，請聯絡管理者");
+                }
+            } catch (err) {
+                console.error(err);
+                cloudReady = false;
+                updateSyncStatus(false, "雲端讀取失敗，請重新整理（目前無法儲存）");
             }
-        }
-
-        async function syncToSupabase() {
-            localStorage.setItem('church_vols', JSON.stringify(volunteers));
-            localStorage.setItem('church_rosters', JSON.stringify(rosters));
-            if (!supabaseClient) return;
-            const { error } = await supabaseClient.from('roster_data').upsert({ id: 'main_store', content: { volunteers, rosters, managerPassword } });
-            updateSyncStatus(!error, error ? "連線錯誤" : "已同步 Supabase");
-        }
-
-        function loadFromLocal() {
-            const v = localStorage.getItem('church_vols'), r = localStorage.getItem('church_rosters');
-            if (v) { try { volunteers = JSON.parse(v); } catch(e){} }
-            if (r) { try { rosters = JSON.parse(r); } catch(e){} }
             refreshUI();
         }
 
-        function restoreFromLocalStorage() {
-            const v = localStorage.getItem('church_vols'), r = localStorage.getItem('church_rosters');
-            if (v) {
-                volunteers = JSON.parse(v);
-                if (r) rosters = JSON.parse(r);
-                syncToSupabase();
-                refreshUI();
-                showToast("已救回本機舊紀錄並同步至雲端！");
-            } else {
-                showToast("這台裝置未找到瀏覽器舊紀錄");
+        // mutate(state) 會拿到「雲端最新資料」的副本，只要在裡面做這次的修改即可。
+        // 回傳 false 代表放棄這次修改。
+        async function saveChange(mutate, okMsg) {
+            if (!supabaseClient || !cloudReady) {
+                alert("目前沒有成功連上雲端，為了避免蓋掉資料，這次不會儲存。\n請確認網路後重新整理頁面再試一次。");
+                return false;
+            }
+            if (isSaving) { showToast("儲存中，請稍候…"); return false; }
+            isSaving = true;
+            updateSyncStatus(true, "儲存中…");
+            try {
+                for (let attempt = 0; attempt < 5; attempt++) {
+                    const latest = await fetchCloud();
+                    if (!latest || !latest.content) throw new Error("雲端資料不存在");
+                    const state = JSON.parse(JSON.stringify(latest.content));
+                    state.volunteers = state.volunteers || [];
+                    state.rosters = state.rosters || {};
+                    if (mutate(state) === false) { applyState(latest.content, latest.version); refreshUI(); updateSyncStatus(true, "已同步 Supabase"); return false; }
+
+                    const { data, error } = await supabaseClient
+                        .from('roster_data')
+                        .update({ content: state })
+                        .eq('id', 'main_store')
+                        .eq('version', latest.version)
+                        .select('content, version');
+                    if (error) throw error;
+                    if (data && data.length === 1) {
+                        applyState(data[0].content, data[0].version);
+                        refreshUI();
+                        updateSyncStatus(true, "已同步 Supabase");
+                        if (okMsg) showToast(okMsg);
+                        return true;
+                    }
+                    // 有人剛好同時儲存 → 重抓最新資料再試
+                    await new Promise(r => setTimeout(r, 300 + Math.random() * 500));
+                }
+                throw new Error("同時儲存的人太多，請稍後再試");
+            } catch (err) {
+                console.error(err);
+                updateSyncStatus(false, "儲存失敗");
+                alert("儲存失敗，資料沒有被更改：\n" + (err.message || err));
+                // 重新載入雲端資料，讓畫面跟雲端一致
+                try { const d = await fetchCloud(); if (d?.content) { applyState(d.content, d.version); refreshUI(); updateSyncStatus(true, "已同步 Supabase"); } } catch (e) {}
+                return false;
+            } finally {
+                isSaving = false;
             }
         }
+
+        // 切回這個分頁時自動抓最新資料，避免看到別人改之前的舊畫面
+        document.addEventListener('visibilitychange', async () => {
+            if (document.visibilityState !== 'visible' || !supabaseClient || isSaving) return;
+            try {
+                const d = await fetchCloud();
+                if (d?.content?.volunteers?.length && d.version !== cloudVersion) {
+                    applyState(d.content, d.version);
+                    cloudReady = true;
+                    refreshUI();
+                    updateSyncStatus(true, "已同步 Supabase");
+                }
+            } catch (e) {}
+        });
+
+        // 救回這台裝置「舊版程式」留下的請假紀錄：只把舊請假「加回去」，不會刪除或覆蓋任何雲端資料
+        async function restoreFromLocalStorage() {
+            let oldVols = null;
+            try { oldVols = JSON.parse(localStorage.getItem('church_vols') || 'null'); } catch (e) {}
+            if (!Array.isArray(oldVols) || oldVols.length === 0) { showToast("這台裝置未找到瀏覽器舊紀錄"); return; }
+
+            let preview = 0;
+            oldVols.forEach(ov => {
+                const cv = volunteers.find(v => v.id === ov.id);
+                if (cv) (ov.unavail || []).forEach(k => { if (!(cv.unavail || []).includes(k)) preview++; });
+            });
+            if (preview === 0) { showToast("這台裝置的舊請假紀錄都已經在雲端了"); return; }
+            if (!confirm(`在這台裝置找到 ${preview} 筆雲端沒有的請假紀錄，要加回雲端嗎？\n（只會新增請假，不會刪除或覆蓋其他資料）`)) return;
+
+            let added = 0;
+            await saveChange(state => {
+                added = 0;
+                oldVols.forEach(ov => {
+                    const cv = state.volunteers.find(v => v.id === ov.id);
+                    if (!cv) return;
+                    const set = new Set(cv.unavail || []);
+                    (ov.unavail || []).forEach(k => { if (!set.has(k)) { set.add(k); added++; } });
+                    cv.unavail = Array.from(set);
+                });
+                if (added === 0) return false;
+            }, "已救回這台裝置的舊請假紀錄！");
+        }
+
 
         function updateSyncStatus(online, msg) {
             document.getElementById('sync-status-dot').className = online ? "w-2 h-2 rounded-full bg-emerald-500 animate-pulse" : "w-2 h-2 rounded-full bg-amber-500";
@@ -501,18 +614,25 @@
 
         function saveProfile() {
             if (!isManagerMode) return;
-            const u = getActiveUser(); 
-            if (!u) { alert("請先選取要編輯的義工！"); return; }
-            u.name = document.getElementById('profile-name').value.trim() || u.name;
-            u.contact = document.getElementById('profile-contact').value.trim();
-            u.learning = document.getElementById('profile-learning').value.trim();
+            const cur = getActiveUser();
+            if (!cur) { alert("請先選取要編輯的義工！"); return; }
+            const id = cur.id;
+            const name = document.getElementById('profile-name').value.trim();
+            const contact = document.getElementById('profile-contact').value.trim();
+            const learning = document.getElementById('profile-learning').value.trim();
             const r = [];
             if (document.getElementById('role-lighting').checked) r.push('燈光');
             if (document.getElementById('role-vj').checked) r.push('VJ');
             if (document.getElementById('role-ppr').checked) r.push('PPR');
             if (document.getElementById('role-sm').checked) r.push('舞監');
-            u.roles = r;
-            syncToSupabase(); refreshUI(); showToast("資料已儲存！");
+            saveChange(state => {
+                const u = state.volunteers.find(v => v.id === id);
+                if (!u) { alert("這位義工已被其他人刪除"); return false; }
+                u.name = name || u.name;
+                u.contact = contact;
+                u.learning = learning;
+                u.roles = r;
+            }, "資料已儲存！");
         }
 
         function addNewVolunteerPrompt() {
@@ -520,8 +640,8 @@
             const name = prompt("輸入義工姓名：");
             if (!name) return;
             const newV = { id: 'v_' + Date.now(), name: name.trim(), contact: '', learning: '', roles: ['燈光'], unavail: [] };
-            volunteers.push(newV); activeUserId = newV.id;
-            syncToSupabase(); refreshUI(); showToast(`新增：${name}`);
+            activeUserId = newV.id;
+            saveChange(state => { state.volunteers.push(newV); }, `新增：${name}`);
         }
 
         function deleteVolunteer(volId, volName) {
@@ -529,20 +649,23 @@
             if (volunteers.length <= 1) { alert("至少需要保留一位義工！"); return; }
             if (!confirm(`確定要刪除義工「${volName}」嗎？此動作將同步移除其排班紀錄。`)) return;
 
-            volunteers = volunteers.filter(v => v.id !== volId);
-            Object.keys(rosters).forEach(rKey => {
-                ROLES.forEach(r => {
-                    if (rosters[rKey] && rosters[rKey][r] === volId) delete rosters[rKey][r];
-                });
-            });
-
             if (activeUserId === volId) activeUserId = '';
-            syncToSupabase(); refreshUI(); showToast(`已移除義工：${volName}`);
+            saveChange(state => {
+                if (state.volunteers.length <= 1) { alert("至少需要保留一位義工！"); return false; }
+                state.volunteers = state.volunteers.filter(v => v.id !== volId);
+                Object.keys(state.rosters).forEach(rKey => {
+                    ROLES.forEach(r => {
+                        if (state.rosters[rKey] && state.rosters[rKey][r] === volId) delete state.rosters[rKey][r];
+                    });
+                });
+            }, `已移除義工：${volName}`);
         }
 
         function autoGenerateRoster() {
             if (!confirm("確定要自動生成智慧排班嗎？這將考慮義工不可服事時間並覆蓋現有排班！")) return;
 
+            saveChange(state => {
+            const volunteers = state.volunteers, rosters = state.rosters;
             let roleCounts = {};
             volunteers.forEach(v => roleCounts[v.id] = 0);
 
@@ -572,7 +695,7 @@
                 });
             });
 
-            syncToSupabase(); refreshUI(); showToast("已完成自動智慧排班！");
+            }, "已完成自動智慧排班！");
         }
 
         function renderVolunteersLearningSummary() {
@@ -686,20 +809,15 @@
                 return;
             }
 
-            const existingSet = new Set(currV.unavail || []);
-            const checkboxes = document.querySelectorAll('.unavail-checkbox');
-            checkboxes.forEach(cb => {
-                if (cb.checked) {
-                    existingSet.add(cb.value);
-                } else {
-                    existingSet.delete(cb.value);
-                }
-            });
-
-            currV.unavail = Array.from(existingSet);
-            syncToSupabase();
-            refreshUI();
-            showToast(`已儲存 ${currV.name} 的場次請假設定！`);
+            const id = currV.id;
+            const checks = [...document.querySelectorAll('.unavail-checkbox')].map(cb => [cb.value, cb.checked]);
+            saveChange(state => {
+                const u = state.volunteers.find(v => v.id === id);
+                if (!u) { alert("找不到這位義工，可能已被管理者刪除"); return false; }
+                const set = new Set(u.unavail || []);
+                checks.forEach(([key, checked]) => { if (checked) set.add(key); else set.delete(key); });
+                u.unavail = Array.from(set);
+            }, `已儲存 ${currV.name} 的場次請假設定！`);
         }
 
         function filterScheduleView(f) {
@@ -782,13 +900,14 @@
         }
 
         function updateRosterAssignment(rKey, role, volId) {
-            if (!rosters[rKey]) rosters[rKey] = {};
-            if (volId) rosters[rKey][role] = volId; else delete rosters[rKey][role];
-            syncToSupabase(); renderScheduleCards(); renderMasterRoster(); showToast("排班已更動");
+            saveChange(state => {
+                if (!state.rosters[rKey]) state.rosters[rKey] = {};
+                if (volId) state.rosters[rKey][role] = volId; else delete state.rosters[rKey][role];
+            }, "排班已更動");
         }
 
         function clearAllRosters() {
-            if (confirm("確定要清空所有班表嗎？")) { rosters = {}; syncToSupabase(); refreshUI(); showToast("已清空"); }
+            if (confirm("確定要清空所有班表嗎？")) { saveChange(state => { state.rosters = {}; }, "已清空"); }
         }
 
         function renderMasterRoster() {
