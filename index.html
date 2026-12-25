@@ -16,7 +16,7 @@
             --ink: #eceef1; --muted: #a2a9b5;
             --me: #f2b64c; --me-bg: #3a2f1b; --me-ink: #1d1606;
             --bad: #ff9184; --bad-bg: #3d2325;
-            --ok: #7bcba4;
+            --ok: #7bcba4; --ok-bg: #1f3a2f;
             --r: 8px;
         }
         * { box-sizing: border-box; }
@@ -45,6 +45,7 @@
         nav { position: fixed; inset: auto 0 0; z-index: 40; display: flex; background: var(--surface); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom, 0px); }
         nav button { flex: 1; min-width: 0; background: none; border: 0; border-top: 2px solid transparent; padding: 9px 2px 10px; color: var(--muted); font-size: 12px; font-weight: 500; display: flex; flex-direction: column; align-items: center; gap: 3px; white-space: nowrap; }
         nav button[aria-current="page"] { color: var(--ink); border-color: var(--me); }
+        nav i { font-style: normal; display: none; }
         nav svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 
         /* 共用元件 */
@@ -145,6 +146,20 @@
         .empty { padding: 28px 16px; text-align: center; color: var(--muted); border: 1px dashed var(--line); border-radius: var(--r); }
         .two { display: grid; gap: 14px; }
 
+        /* 同工名單 */
+        .team dl { margin: 0; }
+        .team dl > div { display: flex; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); }
+        .team dl > div:first-child { border-top: 0; }
+        .team dt { width: 3.4em; flex: none; color: var(--muted); font-size: 14px; line-height: 30px; }
+        .team dd { margin: 0; flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+        .person { display: inline-flex; align-items: center; min-height: 30px; padding: 0 10px; border-radius: 5px; background: var(--raised); font-weight: 500; }
+        .person.intern { background: var(--ok-bg); color: var(--ok); }
+        .person.self { box-shadow: inset 0 0 0 2px var(--me); }
+        .person small { font-size: 12px; margin-left: 5px; font-weight: 500; }
+        .person button { background: none; border: 0; color: inherit; min-height: 30px; padding: 0 0 0 9px; margin: 0; font-size: 13px; }
+        .person button:hover { text-decoration: underline; }
+        .team select { flex: 1 1 100%; min-height: 36px; font-size: 14px; }
+
         /* 對話框與提示 */
         .scrim { position: fixed; inset: 0; z-index: 50; background: rgba(5, 7, 10, .7); display: flex; align-items: center; justify-content: center; padding: 16px; }
         .scrim .panel { width: 100%; max-width: 330px; }
@@ -160,6 +175,8 @@
             nav { position: static; flex: 1; background: none; border: 0; justify-content: center; align-self: stretch; }
             nav button { flex: none; padding: 0 16px; font-size: 15px; justify-content: center; border-top: 0; border-bottom: 2px solid transparent; }
             nav svg { display: none; }
+            nav i { display: inline; }
+            nav button { flex-direction: row; gap: 0; }
             #toast { bottom: 28px; }
             main.wrap { padding-top: 24px; }
             .cal { grid-template-columns: repeat(3, minmax(0, .4fr)) minmax(0, 1.5fr) minmax(0, .4fr) minmax(0, 1.5fr) minmax(0, 2.6fr); }
@@ -187,12 +204,13 @@
                 <div class="sync"><span id="sync-status-dot" class="dot"></span><span id="sync-status-text">連線雲端中…</span></div>
             </div>
             <nav aria-label="主選單">
-                <button id="nav-schedule" onclick="switchTab('schedule')" aria-current="page"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>輪值表</button>
-                <button id="nav-unavail" onclick="switchTab('unavail')"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M9.5 11.5l5 5M14.500 11.500l-5 5"/></svg>請假登記</button>
+                <button id="nav-schedule" onclick="switchTab('schedule')" aria-current="page"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>輪值<i>表</i></button>
+                <button id="nav-unavail" onclick="switchTab('unavail')"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M9.5 11.5l5 5M14.500 11.500l-5 5"/></svg>請假<i>登記</i></button>
                 <button id="nav-admin" onclick="switchTab('admin')"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9.500h18M3 15h18M9 4v16"/></svg>總表</button>
-                <button id="nav-rules" onclick="switchTab('rules')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.500 2"/></svg>服事規範</button>
-                <button id="nav-manager" onclick="switchTab('manager')" hidden><svg viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19z"/></svg>手動排班</button>
-                <button id="nav-profile" onclick="switchTab('profile')" hidden><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.500 4-6 8-6s7 1.500 8 6"/></svg>義工設定</button>
+                <button id="nav-teams" onclick="switchTab('teams')"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c.8-4 3.500-5.500 6.500-5.500s5.700 1.500 6.500 5.500M16 5a3.500 3.500 0 0 1 0 6.500M18 15c2 .7 3 2.300 3.500 5"/></svg><i>同工</i>名單</button>
+                <button id="nav-rules" onclick="switchTab('rules')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.500 2"/></svg><i>服事</i>規範</button>
+                <button id="nav-manager" onclick="switchTab('manager')" hidden><svg viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19z"/></svg><i>手動</i>排班</button>
+                <button id="nav-profile" onclick="switchTab('profile')" hidden><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.500 4-6 8-6s7 1.500 8 6"/></svg>義工<i>設定</i></button>
             </nav>
             <button id="role-mode-btn" class="btn small" onclick="toggleManagerModePrompt()">管理者登入</button>
         </div>
@@ -262,6 +280,12 @@
                 <button class="btn" onclick="exportCSV()">下載 CSV</button>
             </div>
             <div class="scroll"><table><thead id="master-roster-head"></thead><tbody id="master-roster-tbody"></tbody></table></div>
+        </section>
+
+        <!-- 同工名單 -->
+        <section id="tab-teams" class="stack" hidden>
+            <div><h2 style="font-size:18px">同工名單</h2><p class="hint">依固定服事的場次分組，<span style="color:var(--ok)">綠色是實習</span>。週四禱告會是額外的服事，不分組。</p></div>
+            <div id="teams-container" class="cards"></div>
         </section>
 
         <!-- 服事規範 -->
@@ -345,6 +369,7 @@
             { id: 'v5', name: '捷飛', contact: '', roles: ['PPR'], learning: '', unavail: [] },
             { id: 'v6', name: '紀宏', contact: '', roles: ['舞監'], learning: '', unavail: [] }
         ];
+        let teams = {}; // 固定場次名單：{ 場次key: { 崗位: [{ id, intern, mark }] } }
         let rosters = {}, weekendDates = [], scheduleFilter = 'all';
 
         function getActiveUser() {
@@ -366,6 +391,7 @@
         function applyState(content, version) {
             volunteers = Array.isArray(content.volunteers) ? content.volunteers : [];
             rosters = content.rosters || {};
+            teams = content.teams || {};
             managerPassword = content.managerPassword || managerPassword;
             cloudVersion = version;
             try { localStorage.setItem(CACHE_KEY, JSON.stringify({ content, version, at: Date.now() })); } catch (e) {}
@@ -385,6 +411,7 @@
                 if (cached?.content?.volunteers?.length) {
                     volunteers = cached.content.volunteers;
                     rosters = cached.content.rosters || {};
+                    teams = cached.content.teams || {};
                 }
             } catch (e) {}
             refreshUI();
@@ -583,6 +610,7 @@
             populateUserSelectors();
             updateProfileUI();
             renderVolunteersLearningSummary();
+            renderTeams();
             renderSchedule();
             renderUnavailDatesTab();
             if (isManagerMode) renderManagerBoard();
@@ -765,6 +793,48 @@
                 .then(() => showToast("已複製表格"), () => showToast("無法複製，請改用下載 CSV"));
         }
 
+        // ----- 同工名單（固定場次）-----
+        const TEAM_ROLES = ROLES.filter(r => r !== '主舞監'); // 主舞監不分場次，名單看「已勝任崗位」
+        const TEAM_SESSIONS = SESSIONS.filter(s => s.day !== 'Thu');
+        const teamOf = (t, sKey, role) => (t[sKey] && t[sKey][role]) || [];
+
+        function renderTeams() {
+            const curr = getActiveUser(), isSelf = id => curr && curr.id === id ? 'self' : '';
+            const chief = volunteers.filter(v => (v.roles || []).includes('主舞監'));
+            const cards = TEAM_SESSIONS.map(s => `<article class="card team"><div class="card-h"><b>${s.name}</b></div><dl>${TEAM_ROLES.map(role => {
+                const list = teamOf(teams, s.key, role).filter(p => volById(p.id));
+                const args = id => `'${s.key}', '${role}', '${esc(id)}'`;
+                const people = list.map(p => `<span class="person ${p.intern ? 'intern' : ''} ${isSelf(p.id)}">${esc(volById(p.id).name)}${p.mark ? `<small>${esc(p.mark)}</small>` : ''}${p.intern ? '<small>實習</small>' : ''}${isManagerMode ? `<button onclick="toggleTeamIntern(${args(p.id)})">${p.intern ? '轉正式' : '改實習'}</button><button onclick="removeFromTeam(${args(p.id)})">移除</button>` : ''}</span>`).join('');
+                const add = isManagerMode ? `<select aria-label="加入${s.name}${role}" onchange="addToTeam('${s.key}', '${role}', this.value)"><option value="">加入同工…</option>${volunteers.filter(v => !list.some(p => p.id === v.id)).map(v => `<option value="${esc(v.id)}">${esc(v.name)}</option>`).join('')}</select>` : '';
+                return `<div><dt>${role}</dt><dd>${people || (add ? '' : '<span class="hint" style="line-height:30px">尚無固定同工</span>')}${add}</dd></div>`;
+            }).join('')}</dl></article>`).join('');
+            $('teams-container').innerHTML = `<article class="card team"><div class="card-h"><b>主舞監</b><span class="hint">不分場次，${chief.length} 人</span></div><dl><div><dd>${chief.map(v => `<span class="person ${isSelf(v.id)}">${esc(v.name)}</span>`).join('')}</dd></div></dl></article>` + cards;
+        }
+        function changeTeam(sKey, role, fn, msg) {
+            if (!isManagerMode) return;
+            saveChange(state => {
+                state.teams = state.teams || {};
+                state.teams[sKey] = state.teams[sKey] || {};
+                state.teams[sKey][role] = fn(state.teams[sKey][role] || []);
+            }, msg);
+        }
+        function addToTeam(sKey, role, id) {
+            if (id) changeTeam(sKey, role, l => l.some(p => p.id === id) ? l : [...l, { id }], "已加入名單");
+        }
+        function removeFromTeam(sKey, role, id) { changeTeam(sKey, role, l => l.filter(p => p.id !== id), "已從這個場次移除"); }
+        function toggleTeamIntern(sKey, role, id) { changeTeam(sKey, role, l => l.map(p => p.id === id ? { ...p, intern: !p.intern } : p), "已更新名單"); }
+
+        // 自動排班的人選：週四與主舞監看「已勝任崗位」；週末只排該場次的正式固定同工。
+        // 該場次這個崗位沒有名單時，才用沒有固定場次的人（例如志豪支援週日上午燈光）。
+        function autoCandidates(state, sKey, role) {
+            const t = state.teams || {}, able = state.volunteers.filter(v => (v.roles || []).includes(role));
+            if (role === '主舞監' || sKey.startsWith('Thu') || !Object.keys(t).length) return able;
+            const list = teamOf(t, sKey, role);
+            if (list.length) return state.volunteers.filter(v => list.some(p => p.id === v.id && !p.intern && !p.mark));
+            const fixed = new Set(Object.values(t).flatMap(x => Object.values(x).flat()).map(p => p.id));
+            return able.filter(v => !fixed.has(v.id));
+        }
+
         // ----- 管理者：手動與自動排班 -----
         function renderManagerBoard(weekId) {
             const select = $('manager-week-selector'), prev = String(weekId || select.value || '1');
@@ -776,8 +846,10 @@
                 <div class="card-h"><b>${x.label}</b></div>
                 ${rosterOf(x.rKey).map(p => {
                     const opt = v => `<option value="${esc(v.id)}" ${p.v && p.v.id === v.id ? 'selected' : ''}>${esc(v.name)}${onLeave(v, x.rKey) ? '（請假）' : ''}</option>`;
-                    const able = volunteers.filter(v => (v.roles || []).includes(p.role)), rest = volunteers.filter(v => !able.includes(v));
-                    return `<label class="line"><span>${p.role}</span><select onchange="updateRosterAssignment('${x.rKey}', '${p.role}', this.value)"><option value="">未指派</option><optgroup label="可擔任">${able.map(opt).join('')}</optgroup><optgroup label="其他義工">${rest.map(opt).join('')}</optgroup></select>${p.leave ? '<span class="tag">請假</span>' : ''}</label>`;
+                    const team = teamOf(teams, x.s.key, p.role), inTeam = volunteers.filter(v => team.some(t => t.id === v.id && !t.intern)), interns = volunteers.filter(v => team.some(t => t.id === v.id && t.intern));
+                    const able = volunteers.filter(v => (v.roles || []).includes(p.role) && !team.some(t => t.id === v.id)), rest = volunteers.filter(v => !able.includes(v) && !team.some(t => t.id === v.id));
+                    const group = (label, l) => l.length ? `<optgroup label="${label}">${l.map(opt).join('')}</optgroup>` : '';
+                    return `<label class="line"><span>${p.role}</span><select onchange="updateRosterAssignment('${x.rKey}', '${p.role}', this.value)"><option value="">未指派</option>${group('本場固定同工', inTeam)}${group('本場實習', interns)}${group('可擔任', able)}${group('其他義工', rest)}</select>${p.leave ? '<span class="tag">請假</span>' : ''}</label>`;
                 }).join('')}
             </article>`).join('');
         }
@@ -791,16 +863,16 @@
             if (confirm("確定要清空所有班表嗎？")) saveChange(state => { state.rosters = {}; }, "已清空班表");
         }
         function autoGenerateRoster() {
-            if (!confirm("自動排班會避開請假的人，但會覆蓋今天以後「所有」已排好的班表。確定要繼續嗎？")) return;
+            if (!confirm("自動排班會依同工名單的固定場次安排，並避開請假的人，但會覆蓋今天以後「所有」已排好的班表。確定要繼續嗎？")) return;
             saveChange(state => {
                 const today = startOfToday(), counts = {};
                 state.volunteers.forEach(v => counts[v.id] = 0);
-                getAllSessionsList().filter(x => x.date >= today).forEach(({ rKey }) => {
+                getAllSessionsList().filter(x => x.date >= today).forEach(({ rKey, s }) => {
                     const slot = state.rosters[rKey] = {};
                     ROLES.forEach(role => {
                         const used = Object.values(slot);
-                        const pick = state.volunteers
-                            .filter(v => (v.roles || []).includes(role) && !(v.unavail || []).includes(rKey) && !used.includes(v.id))
+                        const pick = autoCandidates(state, s.key, role)
+                            .filter(v => !(v.unavail || []).includes(rKey) && !used.includes(v.id))
                             .sort((a, b) => counts[a.id] - counts[b.id])[0];
                         if (pick) { slot[role] = pick.id; counts[pick.id]++; }
                     });
@@ -850,6 +922,7 @@
                 if (state.volunteers.length <= 1) { alert("至少需要保留一位義工！"); return false; }
                 state.volunteers = state.volunteers.filter(v => v.id !== volId);
                 Object.values(state.rosters).forEach(slot => ROLES.forEach(r => { if (slot && slot[r] === volId) delete slot[r]; }));
+                Object.values(state.teams || {}).forEach(t => Object.keys(t).forEach(r => { t[r] = t[r].filter(p => p.id !== volId); }));
             }, `已移除 ${vol.name}`);
         }
         function renderVolunteersLearningSummary() {
@@ -861,7 +934,7 @@
 
         // ----- 分頁、管理者登入、提示 -----
         function switchTab(tab) {
-            ['schedule', 'unavail', 'admin', 'rules', 'manager', 'profile'].forEach(t => {
+            ['schedule', 'unavail', 'admin', 'teams', 'rules', 'manager', 'profile'].forEach(t => {
                 $(`tab-${t}`).hidden = t !== tab;
                 if (t === tab) $(`nav-${t}`).setAttribute('aria-current', 'page'); else $(`nav-${t}`).removeAttribute('aria-current');
             });
