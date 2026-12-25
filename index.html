@@ -155,6 +155,8 @@
         .team dl > div:first-child { border-top: 0; }
         .team dt { width: 3.4em; flex: none; color: var(--muted); font-size: 14px; line-height: 30px; }
         .team dd { margin: 0; flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+        .flex-row { display: flex; align-items: center; gap: 12px; padding: 7px 0; }
+        .flex-row .person { flex: none; }
         .person { display: inline-flex; align-items: center; min-height: 30px; padding: 0 10px; border-radius: 5px; background: var(--raised); font-weight: 500; }
         .person.intern { background: var(--ok-bg); color: var(--ok); }
         .person.self { box-shadow: inset 0 0 0 2px var(--me); }
@@ -324,7 +326,7 @@
                 <label class="field">聯絡電話 / Line ID<input type="text" id="profile-contact"></label>
                 <label class="field">目前學習／培訓項目<input type="text" id="profile-learning"></label>
                 <div><p class="hint" style="margin-bottom:6px">已勝任崗位（可複選）</p><div id="profile-roles" class="checks"></div></div>
-                <div class="checks"><label><input type="checkbox" id="profile-staff">全職同工</label></div>
+                <div class="checks"><label><input type="checkbox" id="profile-staff">全職同工</label><label><input type="checkbox" id="profile-flex">可跨場支援</label></div>
                 <div class="row"><button class="btn main grow" onclick="saveProfile()">更新資料</button><button class="btn" onclick="addNewVolunteerPrompt()">新增義工</button></div>
                 <button class="btn" onclick="restoreFromLocalStorage()">救回這台裝置的舊請假紀錄</button>
             </div>
@@ -805,7 +807,8 @@
 
         function renderTeams() {
             const curr = getActiveUser(), isSelf = id => curr && curr.id === id ? 'self' : '';
-            const staff = volunteers.filter(v => v.staff);
+            const staff = volunteers.filter(v => v.staff), flex = volunteers.filter(v => v.flex);
+            const homeOf = id => TEAM_SESSIONS.filter(s => TEAM_ROLES.some(role => teamOf(teams, s.key, role).some(p => p.id === id))).map(s => s.name).join('、') || '無固定場次';
             const chief = volunteers.filter(v => (v.roles || []).includes('主舞監'));
             const cards = TEAM_SESSIONS.map(s => `<article class="card team"><div class="card-h"><b>${s.name}</b></div><dl>${TEAM_ROLES.map(role => {
                 const list = teamOf(teams, s.key, role).filter(p => volById(p.id));
@@ -815,6 +818,7 @@
                 return `<div><dt>${role}</dt><dd>${people || (add ? '' : '<span class="hint" style="line-height:30px">尚無固定同工</span>')}${add}</dd></div>`;
             }).join('')}</dl></article>`).join('');
             $('teams-container').innerHTML = `<article class="card team"><div class="card-h"><b>主舞監</b><span class="hint">不分場次，${chief.length} 人</span></div><dl><div><dd>${chief.map(v => `<span class="person ${isSelf(v.id)}">${nameHtml(v)}</span>`).join('')}</dd></div></dl></article>` + cards
+                + `<article class="card team"><div class="card-h"><b>可跨場支援</b><span class="hint">${flex.length} 人，不列入例行排班</span></div>${flex.map(v => `<div class="flex-row"><span class="person ${isSelf(v.id)}">${nameHtml(v)}</span><span class="hint">${esc((v.roles || []).join('、'))}<br>原場次：${homeOf(v.id)}</span></div>`).join('') || '<p class="hint">尚未標記</p>'}</article>`
                 + `<article class="card team"><div class="card-h"><b>全職同工</b><span class="hint">${staff.length} 人</span></div><dl><div><dd>${staff.map(v => `<span class="person ${isSelf(v.id)}">${esc(v.name)}</span>`).join('') || '<span class="hint">尚未標記</span>'}</dd></div></dl></article>`;
         }
         function changeTeam(sKey, role, fn, msg) {
@@ -832,6 +836,7 @@
         function toggleTeamIntern(sKey, role, id) { changeTeam(sKey, role, l => l.map(p => p.id === id ? { ...p, intern: !p.intern } : p), "已更新名單"); }
 
         // 自動排班的人選：週四與主舞監看「已勝任崗位」；週末只排該場次的正式固定同工。
+        // 標記「可跨場支援」的人不會被自動排到其他場次，只在手動排班的選單裡列出來。
         // 該場次這個崗位沒有名單時，才用沒有固定場次的人（例如志豪支援週日上午燈光）。
         function autoCandidates(state, sKey, role) {
             const t = state.teams || {}, able = state.volunteers.filter(v => (v.roles || []).includes(role));
@@ -839,7 +844,7 @@
             const list = teamOf(t, sKey, role);
             if (list.length) return state.volunteers.filter(v => list.some(p => p.id === v.id && !p.intern && !p.mark));
             const fixed = new Set(Object.values(t).flatMap(x => Object.values(x).flat()).map(p => p.id));
-            return able.filter(v => !fixed.has(v.id));
+            return able.filter(v => !fixed.has(v.id) && !v.flex);
         }
 
         // ----- 管理者：手動與自動排班 -----
@@ -854,9 +859,11 @@
                 ${rosterOf(x.rKey).map(p => {
                     const opt = v => `<option value="${esc(v.id)}" ${p.v && p.v.id === v.id ? 'selected' : ''}>${esc(v.name)}${v.staff ? '・全職' : ''}${onLeave(v, x.rKey) ? '（請假）' : ''}</option>`;
                     const team = teamOf(teams, x.s.key, p.role), inTeam = volunteers.filter(v => team.some(t => t.id === v.id && !t.intern)), interns = volunteers.filter(v => team.some(t => t.id === v.id && t.intern));
-                    const able = volunteers.filter(v => (v.roles || []).includes(p.role) && !team.some(t => t.id === v.id)), rest = volunteers.filter(v => !able.includes(v) && !team.some(t => t.id === v.id));
+                    const capable = volunteers.filter(v => (v.roles || []).includes(p.role) && !team.some(t => t.id === v.id));
+                    const isFlex = v => v.flex && x.s.day !== 'Thu' && p.role !== '主舞監'; // 週四與主舞監本來就不分場次
+                    const able = capable.filter(v => !isFlex(v)), rest = volunteers.filter(v => !capable.includes(v) && !team.some(t => t.id === v.id));
                     const group = (label, l) => l.length ? `<optgroup label="${label}">${l.map(opt).join('')}</optgroup>` : '';
-                    return `<label class="line"><span>${p.role}</span><select onchange="updateRosterAssignment('${x.rKey}', '${p.role}', this.value)"><option value="">未指派</option>${group('本場固定同工', inTeam)}${group('本場實習', interns)}${group('可擔任', able)}${group('其他義工', rest)}</select>${p.leave ? '<span class="tag">請假</span>' : ''}</label>`;
+                    return `<label class="line"><span>${p.role}</span><select onchange="updateRosterAssignment('${x.rKey}', '${p.role}', this.value)"><option value="">未指派</option>${group('本場固定同工', inTeam)}${group('本場實習', interns)}${group('可跨場支援', capable.filter(isFlex))}${group('可擔任', able)}${group('其他義工', rest)}</select>${p.leave ? '<span class="tag">請假</span>' : ''}</label>`;
                 }).join('')}
             </article>`).join('');
         }
@@ -895,13 +902,14 @@
             $('profile-contact').value = u?.contact || '';
             $('profile-learning').value = u?.learning || '';
             $('profile-staff').checked = !!u?.staff;
+            $('profile-flex').checked = !!u?.flex;
             $('profile-roles').innerHTML = ROLES.map(r => `<label><input type="checkbox" value="${r}" ${(u?.roles || []).includes(r) ? 'checked' : ''}>${r}</label>`).join('');
         }
         function saveProfile() {
             if (!isManagerMode) return;
             const cur = getActiveUser();
             if (!cur) { alert("請先選取要編輯的義工！"); return; }
-            const id = cur.id, name = $('profile-name').value.trim(), contact = $('profile-contact').value.trim(), learning = $('profile-learning').value.trim(), staff = $('profile-staff').checked;
+            const id = cur.id, name = $('profile-name').value.trim(), contact = $('profile-contact').value.trim(), learning = $('profile-learning').value.trim(), staff = $('profile-staff').checked, flex = $('profile-flex').checked;
             const roles = [...document.querySelectorAll('#profile-roles input:checked')].map(c => c.value);
             saveChange(state => {
                 const u = state.volunteers.find(v => v.id === id);
@@ -911,6 +919,7 @@
                 u.learning = learning;
                 u.roles = roles;
                 if (staff) u.staff = true; else delete u.staff;
+                if (flex) u.flex = true; else delete u.flex;
             }, "資料已儲存");
         }
         function addNewVolunteerPrompt() {
