@@ -230,9 +230,10 @@
         <!-- 輪值表 -->
         <section id="tab-schedule" class="stack">
             <div id="manager-control-box" class="panel row" hidden>
-                <h3 class="grow">管理控制</h3>
-                <button class="btn" onclick="autoGenerateRoster()">自動智慧排班</button>
-                <button class="btn danger" onclick="clearAllRosters()">清空班表</button>
+                <h3 style="flex:1 1 auto; white-space:nowrap">管理控制</h3>
+                <label class="row hint">排班月份 <select id="auto-month"></select></label>
+                <button class="btn" onclick="autoGenerateRoster()">自動排班</button>
+                <button class="btn danger" onclick="clearRosters()">清空這個月份</button>
             </div>
             <div class="row tools">
                 <div class="month">
@@ -620,7 +621,7 @@
             renderTeams();
             renderSchedule();
             renderUnavailDatesTab();
-            if (isManagerMode) renderManagerBoard();
+            if (isManagerMode) { renderManagerBoard(); renderAutoMonths(); }
             renderMasterRoster();
         }
 
@@ -854,10 +855,11 @@
             if (weekendDates.some(w => String(w.id) === prev)) select.value = prev;
             const week = weekendDates.find(w => String(w.id) === select.value);
             if (!week) return;
+            const served = servedWeeks(rosters), w = weekNo(week.sessions[0].date);
             $('manager-board-container').innerHTML = week.sessions.map(x => `<article class="card">
                 <div class="card-h"><b>${x.label}</b></div>
                 ${rosterOf(x.rKey).map(p => {
-                    const opt = v => `<option value="${esc(v.id)}" ${p.v && p.v.id === v.id ? 'selected' : ''}>${esc(v.name)}${v.staff ? '・全職' : ''}${onLeave(v, x.rKey) ? '（請假）' : ''}</option>`;
+                    const opt = v => `<option value="${esc(v.id)}" ${p.v && p.v.id === v.id ? 'selected' : ''}>${esc(v.name)}${v.staff ? '・全職' : ''}${onLeave(v, x.rKey) ? '（請假）' : servedNear(served, v.id, w) ? '（兩週內已排）' : ''}</option>`;
                     const team = teamOf(teams, x.s.key, p.role), inTeam = volunteers.filter(v => team.some(t => t.id === v.id && !t.intern)), interns = volunteers.filter(v => team.some(t => t.id === v.id && t.intern));
                     const capable = volunteers.filter(v => (v.roles || []).includes(p.role) && !team.some(t => t.id === v.id));
                     const isFlex = v => v.flex && x.s.day !== 'Thu' && p.role !== '主舞監'; // 週四與主舞監本來就不分場次
@@ -873,26 +875,104 @@
                 if (volId) state.rosters[rKey][role] = volId; else delete state.rosters[rKey][role];
             }, "排班已更動");
         }
-        function clearAllRosters() {
-            if (confirm("確定要清空所有班表嗎？")) saveChange(state => { state.rosters = {}; }, "已清空班表");
+        // 「排班月份」同時決定自動排班與清空的範圍，過去的場次一律不動
+        const NO_MEETING = ['2027/2/6_Sat_1900']; // 暫停聚會的場次，自動排班會跳過
+        function autoRange() {
+            const m = $('auto-month').value, today = startOfToday();
+            return getAllSessionsList().filter(x => x.date >= today && (m === 'all' || x.ym === m));
         }
-        function autoGenerateRoster() {
-            if (!confirm("自動排班會依同工名單的固定場次安排，並避開請假的人；全職同工只在缺人時支援。注意：這會覆蓋今天以後「所有」已排好的班表。確定要繼續嗎？")) return;
-            saveChange(state => {
-                const today = startOfToday(), counts = {};
-                state.volunteers.forEach(v => counts[v.id] = 0);
-                getAllSessionsList().filter(x => x.date >= today).forEach(({ rKey, s }) => {
-                    const slot = state.rosters[rKey] = {};
-                    ROLES.forEach(role => {
-                        const used = Object.values(slot);
-                        const free = l => l.filter(v => !(v.unavail || []).includes(rKey) && !used.includes(v.id)).sort((a, b) => counts[a.id] - counts[b.id]);
-                        const list = free(autoCandidates(state, s.key, role));
-                        // 全職同工只在缺人時支援：先排一般同工，再排名單內的全職，最後才找其他能擔任的全職
-                        const pick = list.find(v => !v.staff) || list[0] || free(state.volunteers.filter(v => v.staff && (v.roles || []).includes(role)))[0];
-                        if (pick) { slot[role] = pick.id; counts[pick.id]++; }
+        const rangeLabel = () => $('auto-month').value === 'all' ? '今天以後全部月份' : ymLabel($('auto-month').value);
+        function renderAutoMonths() {
+            const el = $('auto-month'), months = upcomingMonths();
+            const firstEmpty = months.find(ym => !monthSessions(ym).some(x => Object.keys(rosters[x.rKey] || {}).length));
+            const prev = el.value || (cloudReady ? firstEmpty || months[0] : '');
+            el.innerHTML = months.map(ym => `<option value="${ym}">${ymLabel(ym)}</option>`).join('') + '<option value="all">今天以後全部</option>';
+            el.value = prev;
+        }
+        function clearRosters() {
+            const list = autoRange(), n = list.reduce((t, x) => t + Object.keys(rosters[x.rKey] || {}).length, 0);
+            if (!n) { showToast(`${rangeLabel()}沒有已排的班`); return; }
+            if (!confirm(`確定要清空「${rangeLabel()}」的 ${n} 個班嗎？其他月份不受影響。`)) return;
+            saveChange(state => { list.forEach(x => delete state.rosters[x.rKey]); }, `已清空${rangeLabel()}`);
+        }
+
+        // 以週一為一週的開始，週四到週日算同一週
+        const weekNo = d => Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5 + 3) / 7);
+        function keyWeek(rKey) {
+            const p = rKey.split('_')[0].split('/').map(Number);
+            return weekNo(p.length === 3 ? new Date(p[0], p[1] - 1, p[2]) : new Date(2026, p[0] - 1, p[1]));
+        }
+        function servedWeeks(rosterMap) {
+            const map = {};
+            Object.entries(rosterMap).forEach(([k, slot]) => Object.values(slot || {}).forEach(id => (map[id] = map[id] || new Set()).add(keyWeek(k))));
+            return map;
+        }
+        const servedNear = (map, id, w) => !!map[id] && [w - 1, w, w + 1].some(n => map[id].has(n));
+
+        // 自動排班規則：
+        // 1. 只補空的崗位，已排好的不動。 2. 同一人兩週最多一次（因此同一場也只會有一個崗位）。
+        // 3. 避開請假、依固定場次。 4. 全職同工只在缺人時支援。 5. 先排週末，再用剩下的人排週四。
+        // 6. 真的沒有人就留空。會試排多次，選空缺最少的一版。
+        function planRosters(state, sessions, tries = 150) {
+            const able = {}, byId = Object.fromEntries(state.volunteers.map(v => [v.id, v]));
+            const ableFor = (sKey, role) => able[sKey + role] = able[sKey + role] || [...new Set([...autoCandidates(state, sKey, role), ...state.volunteers.filter(v => v.staff && (v.roles || []).includes(role))])];
+            const base = servedWeeks(state.rosters), baseCount = {};
+            Object.values(state.rosters).forEach(slot => Object.values(slot || {}).forEach(id => baseCount[id] = (baseCount[id] || 0) + 1));
+            const open = sessions.filter(x => !NO_MEETING.includes(x.rKey)).flatMap(x => ROLES.filter(role => !(state.rosters[x.rKey] || {})[role]).map(role => ({ rKey: x.rKey, sKey: x.s.key, role, w: weekNo(x.date) })));
+            const groups = thu => {
+                const g = {};
+                open.filter(o => o.sKey.startsWith('Thu') === thu).forEach(o => (g[o.w] = g[o.w] || []).push(o));
+                return Object.values(g);
+            };
+            const passes = [...groups(false), ...groups(true)];
+            let best = null;
+            for (let t = 0; t < tries; t++) {
+                const served = {}, count = { ...baseCount }, picks = [], score = { blank: 0, thu: 0, staff: 0 };
+                Object.keys(base).forEach(id => served[id] = new Set(base[id]));
+                passes.forEach(slots => {
+                    const cand = slots.map(o => ableFor(o.sKey, o.role)
+                        .filter(v => !(v.unavail || []).includes(o.rKey) && !servedNear(served, v.id, o.w))
+                        .map(v => [v, (count[v.id] || 0) + Math.random() * 1.5]).sort((a, b) => a[1] - b[1]).map(x => x[0]));
+                    const owner = {}, chosen = {};
+                    // 二分配對：換人仍能讓兩個崗位都有人時，就調整先前的人選
+                    const place = (i, staffToo, seen) => {
+                        const list = staffToo ? [...cand[i].filter(v => !v.staff), ...cand[i].filter(v => v.staff)] : cand[i].filter(v => !v.staff);
+                        for (const v of list) {
+                            if (seen.has(v.id)) continue;
+                            seen.add(v.id);
+                            if (owner[v.id] === undefined || place(owner[v.id], staffToo, seen)) { owner[v.id] = i; chosen[i] = v.id; return true; }
+                        }
+                        return false;
+                    };
+                    const order = slots.map((_, i) => i).sort((a, b) => cand[a].length - cand[b].length);
+                    order.forEach(i => place(i, false, new Set()));
+                    order.filter(i => !chosen[i]).forEach(i => place(i, true, new Set()));
+                    slots.forEach((o, i) => {
+                        const id = chosen[i];
+                        if (!id) { score[o.sKey.startsWith('Thu') ? 'thu' : 'blank']++; return; }
+                        picks.push([o.rKey, o.role, id]);
+                        (served[id] = served[id] || new Set()).add(o.w);
+                        count[id] = (count[id] || 0) + 1;
+                        if (byId[id].staff) score.staff++;
                     });
                 });
-            }, "已完成自動智慧排班");
+                const total = score.blank * 1e6 + score.thu * 1e3 + score.staff;
+                if (!best || total < best.total) best = { total, picks, blank: score.blank + score.thu };
+            }
+            return best;
+        }
+        function autoGenerateRoster() {
+            if (!confirm(`要自動排「${rangeLabel()}」嗎？\n\n・只補空的崗位，已排好的不會改\n・同一人兩週最多排一次，同一場只排一個崗位\n・避開請假，全職同工只在缺人時支援\n・沒有人可排的會留空，再由你手動調整`)) return;
+            const sessions = autoRange();
+            let result = null;
+            saveChange(state => {
+                result = planRosters(state, sessions);
+                if (!result || !result.picks.length) return false;
+                result.picks.forEach(([k, role, id]) => { (state.rosters[k] = state.rosters[k] || {})[role] = id; });
+            }).then(ok => {
+                if (ok) alert(`已排好 ${result.picks.length} 個班，還有 ${result.blank} 個空缺需要手動安排。`);
+                else if (result && !result.picks.length) alert('這個範圍沒有可以自動補上的班。');
+            });
         }
 
         // ----- 管理者：義工設定 -----
