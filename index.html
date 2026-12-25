@@ -17,6 +17,7 @@
             --me: #f2b64c; --me-bg: #3a2f1b; --me-ink: #1d1606;
             --bad: #ff9184; --bad-bg: #3d2325;
             --ok: #7bcba4; --ok-bg: #1f3a2f;
+            --staff: #9cc3f5; --staff-bg: #22344d;
             --r: 8px;
         }
         * { box-sizing: border-box; }
@@ -119,6 +120,8 @@
         .line select { flex: 1; min-width: 0; margin: 3px 0; }
         .tag { font-size: 12px; font-weight: 600; border-radius: 4px; padding: 1px 6px; background: var(--bad-bg); color: var(--bad); white-space: nowrap; }
 
+        .ft { display: inline-block; margin-left: 5px; padding: 0 5px; border-radius: 4px; background: var(--staff-bg); color: var(--staff); font-size: 12px; font-weight: 600; line-height: 18px; white-space: nowrap; }
+
         /* 表格與清單 */
         .scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r); }
         table { width: 100%; border-collapse: collapse; font-size: 14px; background: var(--surface); }
@@ -185,7 +188,7 @@
             .chip { padding: 6px 9px; font-size: 14px; }
             .chip .names { display: block; margin-top: 3px; }
             .chip .names div { display: flex; gap: 8px; }
-            .chip .names span { color: var(--muted); width: 3.2em; flex: none; }
+            .chip .names div > span { color: var(--muted); width: 3.2em; flex: none; }
             .chip .names .self { color: var(--me); font-weight: 700; }
             .chip .names .leave { color: var(--bad); }
             .chip .names em { font-style: normal; color: var(--muted); }
@@ -248,7 +251,7 @@
             </div>
             <div id="calendar-view" class="stack">
                 <div id="calendar-grid" class="cal"></div>
-                <div class="key"><span><b style="background:var(--me)"></b>我的班</span><span><b style="background:var(--bad)"></b>排到請假的人</span><span>數字是已排人數／崗位數</span></div>
+                <div class="key"><span><b style="background:var(--me)"></b>我的班</span><span><b style="background:var(--bad)"></b>排到請假的人</span><span><b style="background:var(--staff)"></b>全職同工</span><span>數字是已排人數／崗位數</span></div>
                 <div id="day-detail" class="stack" aria-live="polite"></div>
             </div>
             <div id="schedule-cards-list" class="cards" hidden></div>
@@ -284,7 +287,7 @@
 
         <!-- 同工名單 -->
         <section id="tab-teams" class="stack" hidden>
-            <div><h2 style="font-size:18px">同工名單</h2><p class="hint">依固定服事的場次分組，<span style="color:var(--ok)">綠色是實習</span>。週四禱告會是額外的服事，不分組。</p></div>
+            <div><h2 style="font-size:18px">同工名單</h2><p class="hint">依固定服事的場次分組，<span style="color:var(--ok)">綠色是實習</span>，<span style="color:var(--staff)">藍色標記是全職同工</span>。週四禱告會是額外的服事，不分組。</p></div>
             <div id="teams-container" class="cards"></div>
         </section>
 
@@ -321,6 +324,7 @@
                 <label class="field">聯絡電話 / Line ID<input type="text" id="profile-contact"></label>
                 <label class="field">目前學習／培訓項目<input type="text" id="profile-learning"></label>
                 <div><p class="hint" style="margin-bottom:6px">已勝任崗位（可複選）</p><div id="profile-roles" class="checks"></div></div>
+                <div class="checks"><label><input type="checkbox" id="profile-staff">全職同工</label></div>
                 <div class="row"><button class="btn main grow" onclick="saveProfile()">更新資料</button><button class="btn" onclick="addNewVolunteerPrompt()">新增義工</button></div>
                 <button class="btn" onclick="restoreFromLocalStorage()">救回這台裝置的舊請假紀錄</button>
             </div>
@@ -593,6 +597,7 @@
 
         // ===== 查詢 =====
         const volById = id => id ? volunteers.find(v => v.id === id) : undefined;
+        const nameHtml = v => esc(v.name) + (v.staff ? '<span class="ft">全職</span>' : ''); // 全職同工加上標記
         const onLeave = (v, rKey) => !!v && (v.unavail || []).includes(rKey);
         function rosterOf(rKey) {
             const data = rosters[rKey] || {}, curr = getActiveUser();
@@ -682,7 +687,7 @@
                 <div class="t"><span>${x.s.name.slice(-5)}</span><i>${r.filter(p => p.v).length}/${ROLES.length}</i></div>
                 ${mine.length ? `<div class="mine short">${mine.map(p => p.role).join('、')}</div>` : ''}
                 ${leave ? `<div class="warn short">請假 ${leave}</div>` : ''}
-                <div class="names">${r.map(p => `<div><span>${p.role}</span>${p.v ? `<b style="font-weight:500" class="${p.leave ? 'leave' : p.self ? 'self' : ''}">${esc(p.v.name)}${p.leave ? '（請假）' : ''}</b>` : '<em>未排</em>'}</div>`).join('')}</div>
+                <div class="names">${r.map(p => `<div><span>${p.role}</span>${p.v ? `<b style="font-weight:500" class="${p.leave ? 'leave' : p.self ? 'self' : ''}">${nameHtml(p.v)}${p.leave ? '（請假）' : ''}</b>` : '<em>未排</em>'}</div>`).join('')}</div>
             </div>`;
         }
 
@@ -723,7 +728,7 @@
             const r = rosterOf(x.rKey), canEdit = isManagerMode && weekendDates.some(w => w.sessions.some(z => z.rKey === x.rKey));
             return `<article class="card ${r.some(p => p.self) ? 'me' : ''} ${x.date < startOfToday() ? 'past' : ''}">
                 <div class="card-h"><b>${title}</b>${canEdit ? `<button class="btn small" onclick="editSession('${x.rKey}')">編輯</button>` : ''}</div>
-                ${r.map(p => `<div class="line ${p.self ? 'self' : ''}"><span>${p.role}</span><span class="who ${p.v ? '' : 'none'}">${p.v ? esc(p.v.name) : '未排'}</span>${p.leave ? '<span class="tag">請假</span>' : ''}</div>`).join('')}
+                ${r.map(p => `<div class="line ${p.self ? 'self' : ''}"><span>${p.role}</span><span class="who ${p.v ? '' : 'none'}">${p.v ? nameHtml(p.v) : '未排'}</span>${p.leave ? '<span class="tag">請假</span>' : ''}</div>`).join('')}
             </article>`;
         }
         function renderScheduleCards() {
@@ -774,7 +779,7 @@
             const month = $('admin-month-filter').value || 'all';
             $('master-roster-head').innerHTML = `<tr><th>日期場次</th>${ROLES.map(r => `<th>${r}</th>`).join('')}</tr>`;
             $('master-roster-tbody').innerHTML = getAllSessionsList().filter(x => month === 'all' || x.ym === month).map(x =>
-                `<tr><td>${x.label}</td>${rosterOf(x.rKey).map(p => `<td class="${p.leave ? 'leave' : p.self ? 'self' : ''}">${p.v ? esc(p.v.name) : '–'}${p.leave ? '（請假）' : ''}</td>`).join('')}</tr>`).join('');
+                `<tr><td>${x.label}</td>${rosterOf(x.rKey).map(p => `<td class="${p.leave ? 'leave' : p.self ? 'self' : ''}">${p.v ? nameHtml(p.v) : '–'}${p.leave ? '（請假）' : ''}</td>`).join('')}</tr>`).join('');
         }
         function exportRows() {
             return [['日期場次', ...ROLES], ...getAllSessionsList().map(x => [x.label, ...rosterOf(x.rKey).map(p => p.v ? p.v.name : '-')])];
@@ -800,15 +805,17 @@
 
         function renderTeams() {
             const curr = getActiveUser(), isSelf = id => curr && curr.id === id ? 'self' : '';
+            const staff = volunteers.filter(v => v.staff);
             const chief = volunteers.filter(v => (v.roles || []).includes('主舞監'));
             const cards = TEAM_SESSIONS.map(s => `<article class="card team"><div class="card-h"><b>${s.name}</b></div><dl>${TEAM_ROLES.map(role => {
                 const list = teamOf(teams, s.key, role).filter(p => volById(p.id));
                 const args = id => `'${s.key}', '${role}', '${esc(id)}'`;
-                const people = list.map(p => `<span class="person ${p.intern ? 'intern' : ''} ${isSelf(p.id)}">${esc(volById(p.id).name)}${p.mark ? `<small>${esc(p.mark)}</small>` : ''}${p.intern ? '<small>實習</small>' : ''}${isManagerMode ? `<button onclick="toggleTeamIntern(${args(p.id)})">${p.intern ? '轉正式' : '改實習'}</button><button onclick="removeFromTeam(${args(p.id)})">移除</button>` : ''}</span>`).join('');
+                const people = list.map(p => `<span class="person ${p.intern ? 'intern' : ''} ${isSelf(p.id)}">${nameHtml(volById(p.id))}${p.mark ? `<small>${esc(p.mark)}</small>` : ''}${p.intern ? '<small>實習</small>' : ''}${isManagerMode ? `<button onclick="toggleTeamIntern(${args(p.id)})">${p.intern ? '轉正式' : '改實習'}</button><button onclick="removeFromTeam(${args(p.id)})">移除</button>` : ''}</span>`).join('');
                 const add = isManagerMode ? `<select aria-label="加入${s.name}${role}" onchange="addToTeam('${s.key}', '${role}', this.value)"><option value="">加入同工…</option>${volunteers.filter(v => !list.some(p => p.id === v.id)).map(v => `<option value="${esc(v.id)}">${esc(v.name)}</option>`).join('')}</select>` : '';
                 return `<div><dt>${role}</dt><dd>${people || (add ? '' : '<span class="hint" style="line-height:30px">尚無固定同工</span>')}${add}</dd></div>`;
             }).join('')}</dl></article>`).join('');
-            $('teams-container').innerHTML = `<article class="card team"><div class="card-h"><b>主舞監</b><span class="hint">不分場次，${chief.length} 人</span></div><dl><div><dd>${chief.map(v => `<span class="person ${isSelf(v.id)}">${esc(v.name)}</span>`).join('')}</dd></div></dl></article>` + cards;
+            $('teams-container').innerHTML = `<article class="card team"><div class="card-h"><b>主舞監</b><span class="hint">不分場次，${chief.length} 人</span></div><dl><div><dd>${chief.map(v => `<span class="person ${isSelf(v.id)}">${nameHtml(v)}</span>`).join('')}</dd></div></dl></article>` + cards
+                + `<article class="card team"><div class="card-h"><b>全職同工</b><span class="hint">${staff.length} 人</span></div><dl><div><dd>${staff.map(v => `<span class="person ${isSelf(v.id)}">${esc(v.name)}</span>`).join('') || '<span class="hint">尚未標記</span>'}</dd></div></dl></article>`;
         }
         function changeTeam(sKey, role, fn, msg) {
             if (!isManagerMode) return;
@@ -845,7 +852,7 @@
             $('manager-board-container').innerHTML = week.sessions.map(x => `<article class="card">
                 <div class="card-h"><b>${x.label}</b></div>
                 ${rosterOf(x.rKey).map(p => {
-                    const opt = v => `<option value="${esc(v.id)}" ${p.v && p.v.id === v.id ? 'selected' : ''}>${esc(v.name)}${onLeave(v, x.rKey) ? '（請假）' : ''}</option>`;
+                    const opt = v => `<option value="${esc(v.id)}" ${p.v && p.v.id === v.id ? 'selected' : ''}>${esc(v.name)}${v.staff ? '・全職' : ''}${onLeave(v, x.rKey) ? '（請假）' : ''}</option>`;
                     const team = teamOf(teams, x.s.key, p.role), inTeam = volunteers.filter(v => team.some(t => t.id === v.id && !t.intern)), interns = volunteers.filter(v => team.some(t => t.id === v.id && t.intern));
                     const able = volunteers.filter(v => (v.roles || []).includes(p.role) && !team.some(t => t.id === v.id)), rest = volunteers.filter(v => !able.includes(v) && !team.some(t => t.id === v.id));
                     const group = (label, l) => l.length ? `<optgroup label="${label}">${l.map(opt).join('')}</optgroup>` : '';
@@ -886,13 +893,14 @@
             $('profile-name').value = u?.name || '';
             $('profile-contact').value = u?.contact || '';
             $('profile-learning').value = u?.learning || '';
+            $('profile-staff').checked = !!u?.staff;
             $('profile-roles').innerHTML = ROLES.map(r => `<label><input type="checkbox" value="${r}" ${(u?.roles || []).includes(r) ? 'checked' : ''}>${r}</label>`).join('');
         }
         function saveProfile() {
             if (!isManagerMode) return;
             const cur = getActiveUser();
             if (!cur) { alert("請先選取要編輯的義工！"); return; }
-            const id = cur.id, name = $('profile-name').value.trim(), contact = $('profile-contact').value.trim(), learning = $('profile-learning').value.trim();
+            const id = cur.id, name = $('profile-name').value.trim(), contact = $('profile-contact').value.trim(), learning = $('profile-learning').value.trim(), staff = $('profile-staff').checked;
             const roles = [...document.querySelectorAll('#profile-roles input:checked')].map(c => c.value);
             saveChange(state => {
                 const u = state.volunteers.find(v => v.id === id);
@@ -901,6 +909,7 @@
                 u.contact = contact;
                 u.learning = learning;
                 u.roles = roles;
+                if (staff) u.staff = true; else delete u.staff;
             }, "資料已儲存");
         }
         function addNewVolunteerPrompt() {
@@ -927,7 +936,7 @@
         }
         function renderVolunteersLearningSummary() {
             $('volunteers-learning-summary').innerHTML = volunteers.map(v => `<div class="item">
-                <div class="grow"><strong>${esc(v.name)}</strong><div class="hint">${esc((v.roles || []).join('、')) || '尚無崗位'}${v.learning ? `，學習中：${esc(v.learning)}` : ''}</div></div>
+                <div class="grow"><strong>${nameHtml(v)}</strong><div class="hint">${esc((v.roles || []).join('、')) || '尚無崗位'}${v.learning ? `，學習中：${esc(v.learning)}` : ''}</div></div>
                 ${isManagerMode ? `<button class="btn small danger" onclick="deleteVolunteer('${esc(v.id)}')">移除</button>` : ''}
             </div>`).join('');
         }
