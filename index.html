@@ -287,7 +287,7 @@
 
         <!-- 同工名單 -->
         <section id="tab-teams" class="stack" hidden>
-            <div><h2 style="font-size:18px">同工名單</h2><p class="hint">依固定服事的場次分組，<span style="color:var(--ok)">綠色是實習</span>，<span style="color:var(--staff)">藍色標記是全職同工</span>。週四禱告會是額外的服事，不分組。</p></div>
+            <div><h2 style="font-size:18px">同工名單</h2><p class="hint">依固定服事的場次分組，<span style="color:var(--ok)">綠色是實習</span>，<span style="color:var(--staff)">藍色標記是全職同工</span>，缺人時支援。週四禱告會是額外的服事，不分組。</p></div>
             <div id="teams-container" class="cards"></div>
         </section>
 
@@ -870,7 +870,7 @@
             if (confirm("確定要清空所有班表嗎？")) saveChange(state => { state.rosters = {}; }, "已清空班表");
         }
         function autoGenerateRoster() {
-            if (!confirm("自動排班會依同工名單的固定場次安排，並避開請假的人，但會覆蓋今天以後「所有」已排好的班表。確定要繼續嗎？")) return;
+            if (!confirm("自動排班會依同工名單的固定場次安排，並避開請假的人；全職同工只在缺人時支援。注意：這會覆蓋今天以後「所有」已排好的班表。確定要繼續嗎？")) return;
             saveChange(state => {
                 const today = startOfToday(), counts = {};
                 state.volunteers.forEach(v => counts[v.id] = 0);
@@ -878,9 +878,10 @@
                     const slot = state.rosters[rKey] = {};
                     ROLES.forEach(role => {
                         const used = Object.values(slot);
-                        const pick = autoCandidates(state, s.key, role)
-                            .filter(v => !(v.unavail || []).includes(rKey) && !used.includes(v.id))
-                            .sort((a, b) => counts[a.id] - counts[b.id])[0];
+                        const free = l => l.filter(v => !(v.unavail || []).includes(rKey) && !used.includes(v.id)).sort((a, b) => counts[a.id] - counts[b.id]);
+                        const list = free(autoCandidates(state, s.key, role));
+                        // 全職同工只在缺人時支援：先排一般同工，再排名單內的全職，最後才找其他能擔任的全職
+                        const pick = list.find(v => !v.staff) || list[0] || free(state.volunteers.filter(v => v.staff && (v.roles || []).includes(role)))[0];
                         if (pick) { slot[role] = pick.id; counts[pick.id]++; }
                     });
                 });
