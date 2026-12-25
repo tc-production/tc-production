@@ -168,6 +168,8 @@
         /* 對話框與提示 */
         .scrim { position: fixed; inset: 0; z-index: 50; background: rgba(5, 7, 10, .7); display: flex; align-items: center; justify-content: center; padding: 16px; }
         .scrim .panel { width: 100%; max-width: 330px; }
+        .pin { font-size: 22px !important; letter-spacing: .5em; text-align: center; }
+        .btn:disabled { opacity: .5; cursor: default; }
         .err { color: var(--bad); font-size: 14px; }
         #toast { position: fixed; bottom: calc(88px + env(safe-area-inset-bottom, 0px)); white-space: nowrap; left: 50%; transform: translateX(-50%); z-index: 60; background: var(--ink); color: var(--bg); padding: 9px 18px; border-radius: var(--r); font-size: 14px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity .2s; }
         #toast.show { opacity: 1; }
@@ -328,6 +330,7 @@
                 <label class="field">目前學習／培訓項目<input type="text" id="profile-learning"></label>
                 <div><p class="hint" style="margin-bottom:6px">已勝任崗位（可複選）</p><div id="profile-roles" class="checks"></div></div>
                 <div class="checks"><label><input type="checkbox" id="profile-staff">全職同工</label><label><input type="checkbox" id="profile-flex">可跨場支援</label></div>
+                <div class="row"><span id="pin-status" class="hint grow"></span><button id="pin-reset-btn" class="btn small" onclick="resetPin()">重設密碼</button></div>
                 <div class="row"><button class="btn main grow" onclick="saveProfile()">更新資料</button><button class="btn" onclick="addNewVolunteerPrompt()">新增義工</button></div>
                 <button class="btn" onclick="restoreFromLocalStorage()">救回這台裝置的舊請假紀錄</button>
                 <button class="btn" onclick="openChangePassword(false)">更改管理密碼</button>
@@ -356,6 +359,16 @@
             <label class="field">再輸入一次新密碼<input type="password" id="newpw-again" autocomplete="new-password"></label>
             <p id="newpw-error" class="err" role="alert" hidden></p>
             <div class="row"><button type="button" class="btn grow" onclick="closePasswordModal()">取消</button><button type="submit" class="btn main grow">更改密碼</button></div>
+        </form>
+    </div>
+    <div id="pin-modal" class="scrim" hidden>
+        <form class="panel stack" role="dialog" aria-modal="true" aria-labelledby="pin-title" onsubmit="event.preventDefault(); submitPin()">
+            <h2 id="pin-title" style="white-space:normal"></h2>
+            <p id="pin-hint" class="hint"></p>
+            <label class="field">4 位數密碼<input type="password" id="pin-input" class="pin" inputmode="numeric" maxlength="4" autocomplete="off"></label>
+            <label class="field" id="pin-again-row">再輸入一次<input type="password" id="pin-again" class="pin" inputmode="numeric" maxlength="4" autocomplete="off"></label>
+            <p id="pin-error" class="err" role="alert" hidden></p>
+            <div class="row"><button type="button" class="btn grow" onclick="closePasswordModal()">取消</button><button type="submit" id="pin-submit" class="btn main grow"></button></div>
         </form>
     </div>
     <div id="toast" role="status"><span id="toast-message"></span></div>
@@ -513,16 +526,81 @@
                 throw new Error("同時儲存的人太多，請稍後再試");
             }, okMsg);
         }
-        // 義工請假：只送出「某個人增減了哪些場次」，雲端也只允許改這一項。changes = [{ id, add, remove }]
-        function saveLeave(changes, okMsg) {
-            return withSaving(async () => {
-                let res = null;
-                for (const c of changes) {
-                    res = await rpc('roster_set_leave', { p_volunteer: c.id, p_add: c.add, p_remove: c.remove });
-                    if (!res.ok) throw fail(res.reason);
-                }
-                return res;
-            }, okMsg);
+        // ===== 本人驗證：4 位數密碼由雲端檢查，這台裝置只記住識別碼，不會存密碼 =====
+        const readLocal = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
+        const writeLocal = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+        const deviceTokens = readLocal('roster_device', {});
+        function rememberDevice(id, token) {
+            if (token) deviceTokens[id] = token; else delete deviceTokens[id];
+            writeLocal('roster_device', deviceTokens);
+        }
+
+        // 儲存「一個人」的請假。雲端會檢查是不是本人（或管理者），也只允許改這一項。
+        async function saveLeave(id, add, remove, okMsg) {
+            for (let attempt = 0; attempt < 3; attempt++) {
+                const token = isManagerMode ? managerToken : deviceTokens[id] || await askPin(id);
+                if (!token) return false;
+                let needPin = false;
+                const ok = await withSaving(async () => {
+                    const res = await rpc('roster_set_leave', { p_volunteer: id, p_token: token, p_add: add, p_remove: remove });
+                    if (res.ok) return res;
+                    if (res.reason !== 'auth') throw fail(res.reason);
+                    if (isManagerMode) throw fail('session');
+                    needPin = true; // 密碼被重設過，這台裝置要重新驗證
+                    return null;
+                }, okMsg);
+                if (!needPin) return ok;
+                rememberDevice(id, null);
+            }
+            return false;
+        }
+
+        // 跳出密碼視窗；第一次是設定，之後是輸入。成功回傳識別碼，取消回傳 null。
+        let pinJob = null;
+        async function askPin(id) {
+            if (pinJob) return null;
+            let hasPin;
+            try { hasPin = (await rpc('roster_pin_status', { p_volunteer: id })).has_pin; }
+            catch (e) { console.error(e); alert('連不上雲端，請確認網路後再試。'); return null; }
+            return new Promise(resolve => { pinJob = { id, resolve }; showPinForm(hasPin); });
+        }
+        function showPinForm(hasPin) {
+            const name = volById(pinJob.id)?.name || '';
+            pinJob.setup = !hasPin;
+            $('pin-title').textContent = hasPin ? `${name}，請輸入密碼` : `${name}，請設定密碼`;
+            $('pin-hint').textContent = hasPin ? '這支手機第一次使用，輸入一次就會記住。忘記密碼請找管理者重設。'
+                : `設定 4 位數字，之後只有你能改自己的請假。如果你不是${name}，請按取消並重新選名字。`;
+            $('pin-again-row').hidden = hasPin;
+            $('pin-submit').textContent = hasPin ? '確認' : '設定密碼';
+            openModal('pin-modal', 'pin-input');
+        }
+        const PIN_TEXT = {
+            format: '請輸入 4 位數字。', easy: '這組太容易猜，請換一組。', wrong: '密碼不正確，請再試一次。',
+            locked: '錯誤次數太多，請 30 分鐘後再試，或請管理者重設。', not_found: '找不到這位同工，請重新整理頁面。'
+        };
+        let pinBusy = false;
+        async function submitPin() {
+            if (!pinJob || pinBusy) return;
+            const job = pinJob, pin = $('pin-input').value.trim();
+            if (!/^\d{4}$/.test(pin)) { showError('pin-error', PIN_TEXT.format); return; }
+            if (job.setup && pin !== $('pin-again').value.trim()) { showError('pin-error', '兩次輸入的數字不一樣。'); return; }
+            pinBusy = true;
+            try {
+                const res = await rpc(job.setup ? 'roster_pin_setup' : 'roster_pin_login', { p_volunteer: job.id, p_pin: pin });
+                if (pinJob !== job) return;
+                if (res.ok) { rememberDevice(job.id, res.token); finishPin(res.token); return; }
+                if (res.reason === 'exists' || res.reason === 'no_pin') { showPinForm(res.reason === 'exists'); showError('pin-error', res.reason === 'exists' ? '這個名字剛剛已經設過密碼，請輸入密碼。' : '密碼已被重設，請重新設定。'); return; }
+                showError('pin-error', PIN_TEXT[res.reason] || '無法確認，請再試一次。');
+                $('pin-input').select();
+            } catch (e) { console.error(e); showError('pin-error', '連不上雲端，請確認網路後再試。'); }
+            finally { pinBusy = false; }
+        }
+        function finishPin(token) {
+            const job = pinJob;
+            pinJob = null;
+            $('pin-modal').hidden = true;
+            document.querySelectorAll('#pin-modal input').forEach(i => i.value = '');
+            job?.resolve(token);
         }
 
         // 切回這個分頁時自動抓最新資料，避免看到別人改之前的舊畫面
@@ -545,16 +623,13 @@
             try { oldVols = JSON.parse(localStorage.getItem('church_vols') || 'null'); } catch (e) {}
             if (!Array.isArray(oldVols) || oldVols.length === 0) { showToast("這台裝置未找到瀏覽器舊紀錄"); return; }
 
-            const known = new Set(getAllSessionsList().map(x => x.rKey)), changes = [];
-            oldVols.forEach(ov => {
-                const cv = volById(ov.id);
-                const add = cv ? (ov.unavail || []).filter(k => known.has(k) && !onLeave(cv, k)) : [];
-                if (add.length) changes.push({ id: ov.id, add, remove: [] });
-            });
-            const total = changes.reduce((t, c) => t + c.add.length, 0);
-            if (!total) { showToast("這台裝置的舊請假紀錄都已經在雲端了"); return; }
-            if (!confirm(`在這台裝置找到 ${total} 筆雲端沒有的請假紀錄（${changes.map(c => volById(c.id).name).join('、')}），要加回雲端嗎？\n（只會新增請假，不會刪除或覆蓋其他資料）`)) return;
-            await saveLeave(changes, "已救回這台裝置的舊請假紀錄");
+            const cv = getActiveUser();
+            if (!cv) { showToast("請先在上方選擇自己的名字"); return; }
+            const known = new Set(getAllSessionsList().map(x => x.rKey)), old = oldVols.find(v => v.id === cv.id);
+            const add = (old?.unavail || []).filter(k => known.has(k) && !onLeave(cv, k));
+            if (!add.length) { showToast(`這台裝置沒有 ${cv.name} 需要救回的請假`); return; }
+            if (!confirm(`在這台裝置找到 ${cv.name} 的 ${add.length} 筆請假，雲端上沒有。要加回去嗎？\n（只會新增，不會刪除其他資料）`)) return;
+            await saveLeave(cv.id, add, [], "已救回這台裝置的舊請假紀錄");
         }
 
         function updateSyncStatus(online, msg) {
@@ -656,7 +731,11 @@
             $('profile-user-select').innerHTML = `<option value="">請選擇義工</option>` + opts;
         }
 
-        function switchCurrentUser(id) { activeUserId = id; refreshUI(); }
+        function switchCurrentUser(id) {
+            activeUserId = id;
+            if (!isManagerMode) writeLocal('roster_me', id); // 這台裝置下次自動選好
+            refreshUI();
+        }
 
         // ----- 輪值表：月曆與清單 -----
         function scheduleMonths() {
@@ -783,7 +862,9 @@
             const boxes = [...document.querySelectorAll('.unavail-checkbox')], was = k => onLeave(currV, k);
             const add = boxes.filter(b => b.checked && !was(b.value)).map(b => b.value), remove = boxes.filter(b => !b.checked && was(b.value)).map(b => b.value);
             if (!add.length && !remove.length) { showToast("請假沒有變更"); return; }
-            saveLeave([{ id: currV.id, add, remove }], `已儲存 ${currV.name} 的請假設定`);
+            const what = [add.length && `新增 ${add.length} 場請假`, remove.length && `取消 ${remove.length} 場請假`].filter(Boolean).join('、');
+            if (!confirm(`你正在修改「${currV.name}」的請假：\n${what}\n\n確定要儲存嗎？`)) return;
+            saveLeave(currV.id, add, remove, `已儲存 ${currV.name} 的請假設定`);
         }
 
         // ----- 總表與匯出 -----
@@ -985,7 +1066,30 @@
         }
 
         // ----- 管理者：義工設定 -----
+        let pinned = new Set();
+        async function loadPinList() {
+            try { pinned = new Set(await rpc('roster_manager_pins', { p_token: managerToken })); } catch (e) { console.error(e); return; }
+            updatePinStatus();
+            renderVolunteersLearningSummary();
+        }
+        function updatePinStatus() {
+            const u = getActiveUser(), has = !!u && pinned.has(u.id);
+            $('pin-status').textContent = !u ? '請先選擇義工' : has ? `${u.name}已設定請假密碼` : `${u.name}尚未設定請假密碼`;
+            $('pin-reset-btn').disabled = !has;
+        }
+        async function resetPin() {
+            const u = getActiveUser();
+            if (!u || !confirm(`要重設「${u.name}」的請假密碼嗎？\n他下次登記請假時會重新設定，原本的請假不受影響。`)) return;
+            try {
+                const res = await rpc('roster_manager_reset_pin', { p_token: managerToken, p_volunteer: u.id });
+                if (!res.ok) { alert(FAIL_TEXT.session); setManagerMode(false); return; }
+                rememberDevice(u.id, null);
+                await loadPinList();
+                showToast(`已重設 ${u.name} 的密碼`);
+            } catch (e) { console.error(e); alert('連不上雲端，密碼沒有重設，請再試一次。'); }
+        }
         function updateProfileUI() {
+            updatePinStatus();
             const u = getActiveUser();
             $('profile-name').value = u?.name || '';
             $('profile-contact').value = u?.contact || '';
@@ -1035,7 +1139,7 @@
         }
         function renderVolunteersLearningSummary() {
             $('volunteers-learning-summary').innerHTML = volunteers.map(v => `<div class="item">
-                <div class="grow"><strong>${nameHtml(v)}</strong><div class="hint">${esc((v.roles || []).join('、')) || '尚無崗位'}${v.learning ? `，學習中：${esc(v.learning)}` : ''}</div></div>
+                <div class="grow"><strong>${nameHtml(v)}</strong><div class="hint">${esc((v.roles || []).join('、')) || '尚無崗位'}${v.learning ? `，學習中：${esc(v.learning)}` : ''}${isManagerMode && !pinned.has(v.id) ? '，未設密碼' : ''}</div></div>
                 ${isManagerMode ? `<button class="btn small danger" onclick="deleteVolunteer('${esc(v.id)}')">移除</button>` : ''}
             </div>`).join('');
         }
@@ -1050,6 +1154,7 @@
         }
         function setManagerMode(on) {
             isManagerMode = on;
+            if (on) loadPinList(); else { pinned = new Set(); activeUserId = readLocal('roster_me', ''); }
             $('role-mode-btn').textContent = on ? '登出管理' : '管理者登入';
             ['manager-control-box', 'nav-manager', 'nav-profile'].forEach(id => $(id).hidden = !on);
             refreshUI();
@@ -1109,6 +1214,7 @@
             finally { authBusy = false; }
         }
         function closePasswordModal() {
+            if (pinJob) finishPin(null);
             ['password-modal', 'newpw-modal'].forEach(id => { $(id).hidden = true; document.querySelectorAll(`#${id} input`).forEach(i => i.value = ''); });
         }
         document.addEventListener('keydown', e => { if (e.key === 'Escape') closePasswordModal(); });
@@ -1122,6 +1228,7 @@
 
         window.onload = function() {
             weekendDates = generateWeekendDates();
+            activeUserId = readLocal('roster_me', '');
             loadDataFromSupabase();
         };
     </script>
