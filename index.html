@@ -2,282 +2,320 @@
 <html lang="zh-TW">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>教會服事智慧排班系統</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#14171c">
+    <title>聚管組服事輪值</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
     <style>
-        body { -webkit-tap-highlight-color: transparent; }
-        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        :root {
+            color-scheme: dark;
+            --bg: #14171c; --surface: #1c2027; --raised: #262b34; --line: #343a45;
+            --ink: #eceef1; --muted: #a2a9b5;
+            --me: #f2b64c; --me-bg: #3a2f1b; --me-ink: #1d1606;
+            --bad: #ff9184; --bad-bg: #3d2325;
+            --ok: #7bcba4;
+            --r: 8px;
+        }
+        * { box-sizing: border-box; }
+        [hidden] { display: none !important; }
+        body {
+            margin: 0; background: var(--bg); color: var(--ink);
+            font: 400 15px/1.55 Barlow, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+            font-variant-numeric: tabular-nums; -webkit-tap-highlight-color: transparent;
+            padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+        }
+        h1, h2, h3, p, ul { margin: 0; }
+        h2 { white-space: nowrap; }
+        button, select, input { font: inherit; color: inherit; }
+        button { cursor: pointer; }
+        :focus-visible { outline: 2px solid var(--me); outline-offset: 2px; }
+        .wrap { max-width: 1280px; margin: 0 auto; padding: 0 16px; }
+
+        /* 頁首與導覽 */
+        header { position: sticky; top: 0; z-index: 30; background: var(--bg); border-bottom: 1px solid var(--line); }
+        .bar { display: flex; align-items: center; gap: 12px; min-height: 60px; }
+        .brand { flex: 1; min-width: 0; }
+        .brand h1 { font-size: 18px; font-weight: 700; line-height: 1.3; }
+        .sync { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+        .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--me); flex: none; }
+        .dot.on { background: var(--ok); }
+        nav { position: fixed; inset: auto 0 0; z-index: 40; display: flex; background: var(--surface); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom, 0px); }
+        nav button { flex: 1; min-width: 0; background: none; border: 0; border-top: 2px solid transparent; padding: 9px 2px 10px; color: var(--muted); font-size: 12px; font-weight: 500; display: flex; flex-direction: column; align-items: center; gap: 3px; white-space: nowrap; }
+        nav button[aria-current="page"] { color: var(--ink); border-color: var(--me); }
+        nav svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+        /* 共用元件 */
+        main.wrap { padding-top: 16px; padding-bottom: 24px; }
+        .stack { display: flex; flex-direction: column; gap: 14px; }
+        .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .grow { flex: 1; min-width: 0; }
+        .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; }
+        .panel h2 { font-size: 17px; font-weight: 700; }
+        .panel h3 { font-size: 15px; font-weight: 700; }
+        .hint { font-size: 13px; color: var(--muted); }
+        .btn { min-height: 40px; border: 1px solid var(--line); background: var(--raised); border-radius: var(--r); padding: 6px 14px; font-size: 14px; font-weight: 500; white-space: nowrap; }
+        .btn:hover { border-color: var(--muted); }
+        .btn.main { background: var(--me); border-color: var(--me); color: var(--me-ink); font-weight: 700; }
+        .btn.danger { color: var(--bad); }
+        .btn.small { min-height: 32px; padding: 3px 10px; font-size: 13px; }
+        select, input[type=text], input[type=password] { min-height: 40px; background: var(--raised); border: 1px solid var(--line); border-radius: var(--r); padding: 6px 10px; font-size: 15px; max-width: 100%; }
+        label.field { display: block; font-size: 13px; color: var(--muted); }
+        label.field > input, label.field > select { display: block; width: 100%; margin-top: 4px; color: var(--ink); }
+        .seg { display: inline-flex; border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
+        .seg button { min-height: 38px; background: none; border: 0; padding: 4px 13px; font-size: 14px; color: var(--muted); }
+        .seg button[aria-pressed="true"] { background: var(--raised); color: var(--ink); font-weight: 600; }
+        .me-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+        .me-bar label { font-size: 14px; color: var(--muted); white-space: nowrap; }
+        .me-bar select { flex: 1; min-width: 0; max-width: 260px; font-weight: 600; }
+        .me-bar select.set { border-color: var(--me); }
+
+        /* 月曆 */
+        .tools { justify-content: space-between; row-gap: 10px; }
+        .month { display: flex; align-items: center; gap: 6px; }
+        .month select { font-size: 17px; font-weight: 700; }
+        .step { width: 40px; min-height: 40px; padding: 0; font-size: 18px; }
+        /* 有聚會的週四、週六、週日給較寬的欄位 */
+        .cal { display: grid; grid-template-columns: repeat(3, minmax(0, .55fr)) minmax(0, 1.25fr) minmax(0, .55fr) minmax(0, 1.25fr) minmax(0, 1.25fr); background: var(--line); gap: 1px; border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
+        .dow { background: var(--surface); text-align: center; font-size: 13px; color: var(--muted); padding: 6px 0; }
+        .dow.on { color: var(--ink); font-weight: 600; }
+        .day { background: var(--bg); min-height: 84px; padding: 5px; border: 0; text-align: left; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+        .day.out { background: var(--surface); }
+        button.day { cursor: pointer; }
+        button.day:hover { background: var(--surface); }
+        button.day:focus-visible { outline-offset: -2px; }
+        .day.sel { box-shadow: inset 0 0 0 2px var(--muted); }
+        .num { font-size: 14px; font-weight: 600; line-height: 22px; min-width: 22px; align-self: flex-start; text-align: center; border-radius: 11px; }
+        .day:not(.has) .num { color: var(--muted); font-weight: 400; }
+        .num.today { background: var(--ink); color: var(--bg) !important; font-weight: 700; padding: 0 4px; }
+        .chip { background: var(--raised); border-radius: 5px; padding: 3px 5px; font-size: 13px; line-height: 1.35; border-left: 3px solid var(--line); }
+        .chip .t { font-weight: 600; display: flex; justify-content: space-between; gap: 4px; flex-wrap: wrap; }
+        .chip .t i { font-style: normal; font-weight: 400; color: var(--muted); }
+        .chip .names { display: none; }
+        .chip .mine { font-weight: 700; color: var(--me); }
+        .chip.me { background: var(--me-bg); border-color: var(--me); }
+        .chip .warn { color: var(--bad); font-weight: 600; }
+        .day.past > *, .card.past { opacity: .55; }
+        @media (max-width: 359px) { .chip { padding: 3px; font-size: 12px; } }
+        .only-mine .chip:not(.me) { opacity: .3; }
+        .key { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+        .key b { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
+
+        /* 場次卡 */
+        .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 12px; }
+        .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; }
+        .card.me { border-color: var(--me); }
+        .card-h { display: flex; align-items: center; gap: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+        .card-h b { font-size: 16px; flex: 1; }
+        .line { display: flex; align-items: center; gap: 8px; min-height: 34px; }
+        .line > span:first-child { width: 4.2em; color: var(--muted); font-size: 14px; flex: none; }
+        .line .who { font-weight: 600; }
+        .line .who.none { color: var(--muted); font-weight: 400; }
+        .line.self { background: var(--me-bg); margin: 0 -8px; padding: 0 8px; border-radius: 5px; }
+        .line.self .who { color: var(--me); }
+        .line select { flex: 1; min-width: 0; margin: 3px 0; }
+        .tag { font-size: 12px; font-weight: 600; border-radius: 4px; padding: 1px 6px; background: var(--bad-bg); color: var(--bad); white-space: nowrap; }
+
+        /* 表格與清單 */
+        .scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r); }
+        table { width: 100%; border-collapse: collapse; font-size: 14px; background: var(--surface); }
+        th, td { text-align: left; padding: 9px 12px; white-space: nowrap; border-bottom: 1px solid var(--line); }
+        th { background: var(--raised); font-weight: 600; }
+        th:first-child, td:first-child { position: sticky; left: 0; background: var(--surface); }
+        th:first-child { background: var(--raised); }
+        tr:last-child td { border-bottom: 0; }
+        td.self { background: var(--me-bg); color: var(--me); font-weight: 700; }
+        td.leave { color: var(--bad); }
+        .list { max-height: 440px; overflow-y: auto; border: 1px solid var(--line); border-radius: var(--r); }
+        .item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 12px; min-height: 44px; border-bottom: 1px solid var(--line); }
+        .item:last-child { border-bottom: 0; }
+        .item.off { background: var(--bad-bg); }
+        label.item { cursor: pointer; }
+        .item .off-names { color: var(--bad); text-align: right; font-size: 14px; }
+        input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--me); flex: none; }
+        .checks { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; }
+        .checks label { display: flex; align-items: center; gap: 8px; min-height: 42px; border: 1px solid var(--line); border-radius: var(--r); padding: 0 12px; background: var(--raised); }
+        .times { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 20px 28px; margin-top: 14px; }
+        .times dl { margin: 8px 0 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; }
+        .times dt { font-weight: 600; } .times dd { margin: 0; color: var(--muted); }
+        .notice { background: var(--me-bg); border-radius: var(--r); padding: 12px 14px; }
+        .notice strong { color: var(--me); }
+        .empty { padding: 28px 16px; text-align: center; color: var(--muted); border: 1px dashed var(--line); border-radius: var(--r); }
+        .two { display: grid; gap: 14px; }
+
+        /* 對話框與提示 */
+        .scrim { position: fixed; inset: 0; z-index: 50; background: rgba(5, 7, 10, .7); display: flex; align-items: center; justify-content: center; padding: 16px; }
+        .scrim .panel { width: 100%; max-width: 330px; }
+        .err { color: var(--bad); font-size: 14px; }
+        #toast { position: fixed; bottom: calc(88px + env(safe-area-inset-bottom, 0px)); white-space: nowrap; left: 50%; transform: translateX(-50%); z-index: 60; background: var(--ink); color: var(--bg); padding: 9px 18px; border-radius: var(--r); font-size: 14px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity .2s; }
+        #toast.show { opacity: 1; }
+
+        @media (min-width: 900px) {
+            body { padding-bottom: 32px; }
+            .wrap { padding: 0 28px; }
+            .bar { min-height: 68px; }
+            .brand { flex: none; }
+            nav { position: static; flex: 1; background: none; border: 0; justify-content: center; align-self: stretch; }
+            nav button { flex: none; padding: 0 16px; font-size: 15px; justify-content: center; border-top: 0; border-bottom: 2px solid transparent; }
+            nav svg { display: none; }
+            #toast { bottom: 28px; }
+            main.wrap { padding-top: 24px; }
+            .cal { grid-template-columns: repeat(3, minmax(0, .4fr)) minmax(0, 1.5fr) minmax(0, .4fr) minmax(0, 1.5fr) minmax(0, 2.6fr); }
+            .day { padding: 8px; min-height: 104px; }
+            .chips { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+            .chip { padding: 6px 9px; font-size: 14px; }
+            .chip .names { display: block; margin-top: 3px; }
+            .chip .names div { display: flex; gap: 8px; }
+            .chip .names span { color: var(--muted); width: 3.2em; flex: none; }
+            .chip .names .self { color: var(--me); font-weight: 700; }
+            .chip .names .leave { color: var(--bad); }
+            .chip .names em { font-style: normal; color: var(--muted); }
+            .chip .short { display: none; }
+            .two { grid-template-columns: 1fr 1fr; align-items: start; }
+        }
+        @media (max-width: 899px) { .chips { display: contents; } }
+        @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
     </style>
 </head>
-<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col pb-24">
-
-    <!-- Header -->
-    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
-        <div class="max-w-md mx-auto px-4 py-3 flex items-center justify-between">
-            <div class="flex items-center gap-2.5">
-                <div class="w-9 h-9 rounded-xl bg-emerald-600 flex items-center justify-center text-white shadow-md shadow-emerald-500/20">
-                    <i class="fa-solid fa-church text-base"></i>
-                </div>
-                <div>
-                    <h1 class="text-base font-bold text-slate-900 leading-tight">服事智慧輪值系統</h1>
-                    <p class="text-[10px] text-slate-500 font-medium flex items-center gap-1">
-                        <span id="sync-status-dot" class="w-2 h-2 rounded-full bg-amber-500"></span>
-                        <span id="sync-status-text">連線 Supabase 中...</span>
-                    </p>
-                </div>
+<body>
+    <header>
+        <div class="wrap bar">
+            <div class="brand">
+                <h1>聚管組服事輪值</h1>
+                <div class="sync"><span id="sync-status-dot" class="dot"></span><span id="sync-status-text">連線雲端中…</span></div>
             </div>
-            <button id="role-mode-btn" onclick="toggleManagerModePrompt()" class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-300 transition flex items-center gap-1">
-                <i id="role-mode-icon" class="fa-solid fa-user text-slate-500"></i>
-                <span id="role-mode-text">一般義工模式</span>
-            </button>
+            <nav aria-label="主選單">
+                <button id="nav-schedule" onclick="switchTab('schedule')" aria-current="page"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>輪值表</button>
+                <button id="nav-unavail" onclick="switchTab('unavail')"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M9.5 11.5l5 5M14.500 11.500l-5 5"/></svg>請假登記</button>
+                <button id="nav-admin" onclick="switchTab('admin')"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9.500h18M3 15h18M9 4v16"/></svg>總表</button>
+                <button id="nav-rules" onclick="switchTab('rules')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.500 2"/></svg>服事規範</button>
+                <button id="nav-manager" onclick="switchTab('manager')" hidden><svg viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19z"/></svg>手動排班</button>
+                <button id="nav-profile" onclick="switchTab('profile')" hidden><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.500 4-6 8-6s7 1.500 8 6"/></svg>義工設定</button>
+            </nav>
+            <button id="role-mode-btn" class="btn small" onclick="toggleManagerModePrompt()">管理者登入</button>
         </div>
     </header>
 
-    <!-- Main Content Container -->
-    <main class="max-w-md mx-auto w-full px-4 pt-4 flex-1">
+    <main class="wrap">
+        <div class="me-bar">
+            <label for="top-user-select">我是</label>
+            <select id="top-user-select" onchange="switchCurrentUser(this.value)"></select>
+        </div>
 
-        <!-- Active User Selector Container -->
-        <div id="top-user-selector-container"></div>
-
-        <!-- TAB 1: RULES -->
-        <section id="tab-rules" class="space-y-4">
-            <div class="bg-gradient-to-br from-emerald-700 to-teal-800 text-white p-4 rounded-2xl shadow-md space-y-2">
-                <div class="flex items-center gap-2">
-                    <i class="fa-solid fa-book-bookmark text-amber-300 text-lg"></i>
-                    <h2 class="font-bold text-base">聚管組服事規範與注意事項</h2>
-                </div>
-                <p class="text-xs text-emerald-100 leading-relaxed">感謝同工忠心擺上！請留意各堂聚會預備時間與請假規範。</p>
+        <!-- 輪值表 -->
+        <section id="tab-schedule" class="stack">
+            <div id="manager-control-box" class="panel row" hidden>
+                <h3 class="grow">管理控制</h3>
+                <button class="btn" onclick="autoGenerateRoster()">自動智慧排班</button>
+                <button class="btn danger" onclick="clearAllRosters()">清空班表</button>
             </div>
+            <div class="row tools">
+                <div class="month">
+                    <button class="btn step" onclick="stepMonth(-1)" id="month-prev" aria-label="上個月">‹</button>
+                    <select id="schedule-month" onchange="setMonth(this.value)" aria-label="選擇月份"></select>
+                    <button class="btn step" onclick="stepMonth(1)" id="month-next" aria-label="下個月">›</button>
+                </div>
+                <div class="row">
+                    <div class="seg" role="group" aria-label="檢視方式">
+                        <button id="view-cal-btn" onclick="setScheduleMode('calendar')">月曆</button>
+                        <button id="view-list-btn" onclick="setScheduleMode('list')">清單</button>
+                    </div>
+                    <div class="seg" role="group" aria-label="顯示範圍">
+                        <button id="filter-all-btn" onclick="filterScheduleView('all')">全部</button>
+                        <button id="filter-mine-btn" onclick="filterScheduleView('mine')">我的班</button>
+                    </div>
+                </div>
+            </div>
+            <div id="calendar-view" class="stack">
+                <div id="calendar-grid" class="cal"></div>
+                <div class="key"><span><b style="background:var(--me)"></b>我的班</span><span><b style="background:var(--bad)"></b>排到請假的人</span><span>數字是已排人數／崗位數</span></div>
+                <div id="day-detail" class="stack" aria-live="polite"></div>
+            </div>
+            <div id="schedule-cards-list" class="cards" hidden></div>
+        </section>
 
-            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
-                <div class="flex items-center gap-2 border-b border-slate-100 pb-2.5">
-                    <i class="fa-solid fa-clock text-emerald-600 text-base"></i>
-                    <h3 class="text-xs font-bold text-slate-800">各堂聚會預備、彩排與禱告時間</h3>
+        <!-- 請假登記 -->
+        <section id="tab-unavail" class="two" hidden>
+            <div class="panel stack">
+                <div class="row">
+                    <div class="grow"><h2>不可服事場次登記</h2><p class="hint">登記對象：<strong id="unavail-user-name"></strong></p></div>
+                    <select id="unavail-month-filter" onchange="renderUnavailDatesTab()" aria-label="篩選月份"></select>
                 </div>
-                <div class="space-y-2.5 text-xs">
-                    <div class="bg-slate-50 border border-slate-200 p-3 rounded-xl space-y-1">
-                        <div class="font-bold text-emerald-700 flex items-center gap-1.5"><i class="fa-solid fa-fire text-amber-500"></i> 週四禱告會</div>
-                        <ul class="space-y-1 text-slate-700 pl-4 list-disc">
-                            <li><b>18:00</b> 聚管組預備跟綵排</li>
-                            <li><b>19:30–21:00</b> 週四禱告會聚會</li>
-                        </ul>
-                    </div>
-                    <div class="bg-slate-50 border border-slate-200 p-3 rounded-xl space-y-1">
-                        <div class="font-bold text-emerald-700 flex items-center gap-1.5"><i class="fa-solid fa-moon text-amber-500"></i> 週六晚堂</div>
-                        <ul class="space-y-1 text-slate-700 pl-4 list-disc">
-                            <li><b>17:20</b> 聚管組預備跟綵排</li>
-                            <li><b>18:20–18:35</b> 服事人員聚集禱告 + 對 Rundown</li>
-                        </ul>
-                    </div>
-                    <div class="bg-slate-50 border border-slate-200 p-3 rounded-xl space-y-1">
-                        <div class="font-bold text-emerald-700 flex items-center gap-1.5"><i class="fa-solid fa-sun text-amber-500"></i> 週日早堂</div>
-                        <ul class="space-y-1 text-slate-700 pl-4 list-disc">
-                            <li><b>08:00</b> 聚管組預備跟綵排</li>
-                            <li><b>08:50–09:05</b> 服事人員聚集禱告 + 對 Rundown</li>
-                        </ul>
-                    </div>
-                    <div class="bg-slate-50 border border-slate-200 p-3 rounded-xl space-y-1">
-                        <div class="font-bold text-emerald-700 flex items-center gap-1.5"><i class="fa-solid fa-cloud-sun text-amber-500"></i> 週日午堂</div>
-                        <ul class="space-y-1 text-slate-700 pl-4 list-disc">
-                            <li><b>12:50</b> 聚管組預備跟綵排</li>
-                            <li><b>13:20–13:35</b> 服事人員聚集禱告 + 對 Rundown</li>
-                        </ul>
-                    </div>
-                </div>
-                <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-amber-900 flex items-start gap-2 text-xs">
-                    <i class="fa-solid fa-triangle-exclamation text-amber-600 mt-0.5"></i>
-                    <div><span class="font-bold">重要提醒：</span>彩排結束後的服事人員禱告與對 Rundown 為 <span class="text-red-600 font-bold underline">全員參加</span>。</div>
-                </div>
+                <div id="unavail-weeks-list" class="list"></div>
+                <button class="btn main" onclick="saveUnavailDates()">儲存請假設定</button>
+                <button class="btn" onclick="restoreFromLocalStorage()" style="white-space:normal">之前登記的請假不見了？從這台裝置救回</button>
+            </div>
+            <div class="panel stack">
+                <h2>全員請假總覽</h2>
+                <div id="unavail-summary-list" class="list"></div>
             </div>
         </section>
 
-        <!-- TAB 2: SCHEDULE -->
-        <section id="tab-schedule" class="space-y-4 hidden">
-            <div id="manager-control-box" class="bg-slate-900 text-white rounded-2xl p-4 shadow-xl space-y-3 hidden">
-                <div class="flex items-center justify-between border-b border-slate-700 pb-2">
-                    <div class="font-bold text-sm text-amber-400"><i class="fa-solid fa-wand-magic-sparkles"></i> 管理控制面板</div>
-                </div>
-                <div class="grid grid-cols-2 gap-2">
-                    <button onclick="autoGenerateRoster()" class="bg-emerald-600 hover:bg-emerald-700 text-white py-2 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1">
-                        <i class="fa-solid fa-robot"></i> 自動智慧排班
-                    </button>
-                    <button onclick="clearAllRosters()" class="bg-red-900/80 hover:bg-red-800 text-white py-2 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1">
-                        <i class="fa-solid fa-trash-can"></i> 清空班表
-                    </button>
-                </div>
+        <!-- 總表 -->
+        <section id="tab-admin" class="stack" hidden>
+            <div class="row">
+                <h2 style="font-size:18px; flex:1 1 auto">排班總表</h2>
+                <select id="admin-month-filter" onchange="renderMasterRoster()" aria-label="篩選月份"></select>
+                <button class="btn" onclick="copyToClipboardTable()">複製表格</button>
+                <button class="btn" onclick="exportCSV()">下載 CSV</button>
             </div>
-            <div class="flex items-center justify-between border-b border-slate-200 pb-2 gap-2">
-                <h2 class="text-sm font-bold text-slate-800 shrink-0"><i class="fa-solid fa-calendar-check text-emerald-600"></i> 服事輪值表</h2>
-                <div class="flex items-center gap-1.5">
-                    <select id="schedule-month-filter" onchange="renderScheduleCards()" class="bg-white border border-slate-300 rounded-lg px-2 py-1 text-[11px] font-semibold text-slate-700"></select>
-                    <div class="flex bg-slate-200 p-0.5 rounded-lg text-[11px] shrink-0">
-                        <button id="filter-all-btn" onclick="filterScheduleView('all')" class="px-2 py-1 rounded-md bg-white font-bold">全部</button>
-                        <button id="filter-mine-btn" onclick="filterScheduleView('mine')" class="px-2 py-1 rounded-md text-slate-600">我的班</button>
-                    </div>
-                </div>
-            </div>
-            <div id="schedule-cards-list" class="space-y-3.5"></div>
+            <div class="scroll"><table><thead id="master-roster-head"></thead><tbody id="master-roster-tbody"></tbody></table></div>
         </section>
 
-        <!-- TAB 3: MANAGER WORKSTATION -->
-        <section id="tab-manager" class="space-y-4 hidden">
-            <div class="bg-slate-900 text-white p-4 rounded-2xl shadow-md flex items-center justify-between">
-                <span class="font-bold text-sm"><i class="fa-solid fa-sliders text-amber-400"></i> 管理者手動排班工作台</span>
-                <span class="bg-amber-400/20 text-amber-300 text-[10px] px-2 py-0.5 rounded-full font-bold">管理模式</span>
+        <!-- 服事規範 -->
+        <section id="tab-rules" class="stack" hidden>
+            <div class="panel">
+                <h2>聚管組服事規範與注意事項</h2>
+                <p class="hint">感謝同工忠心擺上！請留意各堂聚會預備時間與請假規範。</p>
+                <div class="times">
+                    <div><h3>週四禱告會</h3><dl><dt>18:00</dt><dd>聚管組預備跟綵排</dd><dt>19:30–21:00</dt><dd>週四禱告會聚會</dd></dl></div>
+                    <div><h3>週六晚堂</h3><dl><dt>17:20</dt><dd>聚管組預備跟綵排</dd><dt>18:20–18:35</dt><dd>服事人員聚集禱告 + 對 Rundown</dd></dl></div>
+                    <div><h3>週日早堂</h3><dl><dt>08:00</dt><dd>聚管組預備跟綵排</dd><dt>08:50–09:05</dt><dd>服事人員聚集禱告 + 對 Rundown</dd></dl></div>
+                    <div><h3>週日午堂</h3><dl><dt>12:50</dt><dd>聚管組預備跟綵排</dd><dt>13:20–13:35</dt><dd>服事人員聚集禱告 + 對 Rundown</dd></dl></div>
+                </div>
             </div>
-            <div class="bg-white rounded-2xl p-3 border border-slate-200 shadow-sm flex items-center justify-between gap-2 text-xs font-bold">
-                <label class="shrink-0">選擇排班週次：</label>
-                <select id="manager-week-selector" onchange="renderManagerBoard()" class="bg-slate-50 border border-slate-300 rounded-lg p-1.5 flex-1 min-w-0"></select>
-            </div>
-            <div id="manager-board-container" class="space-y-4"></div>
+            <div class="notice"><strong>重要提醒：</strong>彩排結束後的服事人員禱告與對 Rundown 為<strong>全員參加</strong>。</div>
         </section>
 
-        <!-- TAB 4: MASTER ROSTER -->
-        <section id="tab-admin" class="space-y-4 hidden">
-            <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 text-emerald-900 space-y-2">
-                <div class="flex items-center justify-between gap-2">
-                    <div class="font-bold text-sm"><i class="fa-solid fa-file-excel"></i> 排班總表匯出</div>
-                    <select id="admin-month-filter" onchange="renderMasterRoster()" class="bg-white border border-emerald-300 rounded-lg px-2 py-1 text-[11px] font-semibold text-emerald-900"></select>
-                </div>
-                <div class="flex gap-2">
-                    <button onclick="exportCSV()" class="flex-1 bg-emerald-600 text-white py-2 rounded-xl text-xs font-medium"><i class="fa-solid fa-download"></i> 下載 CSV</button>
-                    <button onclick="copyToClipboardTable()" class="flex-1 bg-white text-emerald-800 border border-emerald-300 py-2 rounded-xl text-xs font-medium"><i class="fa-solid fa-copy"></i> 複製表格</button>
-                </div>
+        <!-- 手動排班 -->
+        <section id="tab-manager" class="stack" hidden>
+            <div class="row">
+                <h2 style="font-size:18px; flex:1 1 auto">手動排班</h2>
+                <select id="manager-week-selector" onchange="renderManagerBoard()" aria-label="選擇排班週次"></select>
             </div>
-            <div class="bg-white rounded-2xl border border-slate-200 overflow-x-auto shadow-sm">
-                <table class="w-full text-left text-xs text-slate-700">
-                    <thead class="bg-slate-100 font-medium border-b border-slate-200">
-                        <tr>
-                            <th class="p-2.5">日期場次</th>
-                            <th class="p-2.5">💡 燈光</th>
-                            <th class="p-2.5">🖥️ VJ</th>
-                            <th class="p-2.5">🎛️ PPR</th>
-                            <th class="p-2.5">🎬 舞監</th>
-                        </tr>
-                    </thead>
-                    <tbody id="master-roster-tbody" class="divide-y divide-slate-100"></tbody>
-                </table>
-            </div>
+            <div id="manager-board-container" class="cards"></div>
         </section>
 
-        <!-- TAB 5: UNAVAILABLE SESSIONS (請假登記) -->
-        <section id="tab-unavail" class="space-y-4 hidden">
-            <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
-                <div class="border-b border-slate-100 pb-2 flex items-start justify-between gap-2">
-                    <div>
-                        <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
-                            <i class="fa-solid fa-calendar-xmark text-rose-500 text-base"></i>
-                            <span>不可服事 / 請假場次登記</span>
-                        </h2>
-                        <p class="text-[11px] text-slate-500 mt-1">當前登記對象：<span id="unavail-user-name" class="font-bold text-emerald-700">請先選取名字</span></p>
-                    </div>
-                    <select id="unavail-month-filter" onchange="renderUnavailDatesTab()" class="bg-slate-50 border border-slate-300 rounded-lg px-2 py-1 text-[11px] font-semibold text-slate-700 shrink-0"></select>
-                </div>
-                <div id="unavail-weeks-list" class="space-y-2 text-xs max-h-96 overflow-y-auto pr-1"></div>
-                <button onclick="saveUnavailDates()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-xl text-xs transition shadow-sm">
-                    <i class="fa-solid fa-floppy-disk"></i> 儲存不可服事設定
-                </button>
-                <button onclick="restoreFromLocalStorage()" class="w-full bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold py-2 rounded-xl text-xs border border-blue-200 transition flex items-center justify-center gap-1.5">
-                    <i class="fa-solid fa-rotate-left"></i> 之前登記的請假不見了？按這裡從這台手機救回
-                </button>
+        <!-- 義工設定 -->
+        <section id="tab-profile" class="two" hidden>
+            <div class="panel stack">
+                <h2>義工設定</h2>
+                <label class="field">編輯對象<select id="profile-user-select" onchange="switchCurrentUser(this.value)"></select></label>
+                <label class="field">姓名<input type="text" id="profile-name"></label>
+                <label class="field">聯絡電話 / Line ID<input type="text" id="profile-contact"></label>
+                <label class="field">目前學習／培訓項目<input type="text" id="profile-learning"></label>
+                <div><p class="hint" style="margin-bottom:6px">已勝任崗位（可複選）</p><div id="profile-roles" class="checks"></div></div>
+                <div class="row"><button class="btn main grow" onclick="saveProfile()">更新資料</button><button class="btn" onclick="addNewVolunteerPrompt()">新增義工</button></div>
+                <button class="btn" onclick="restoreFromLocalStorage()">救回這台裝置的舊請假紀錄</button>
             </div>
-
-            <!-- 全員不可服事統計概況 -->
-            <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
-                <h3 class="text-xs font-bold text-slate-800 border-b border-slate-100 pb-2 flex items-center gap-1.5">
-                    <i class="fa-solid fa-clipboard-list text-amber-500"></i> 全員不可服事場次總覽
-                </h3>
-                <div id="unavail-summary-list" class="space-y-2 text-xs max-h-72 overflow-y-auto pr-1"></div>
-            </div>
-        </section>
-
-        <!-- TAB 6: PROFILE -->
-        <section id="tab-profile" class="space-y-4 hidden">
-            <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-4">
-                <div class="flex items-center justify-between border-b border-slate-100 pb-2">
-                    <h2 class="text-base font-bold text-slate-800">義工設定與個人進度</h2>
-                    <span id="profile-manager-badge" class="text-[10px] bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full font-bold"><i class="fa-solid fa-lock text-[9px]"></i> 管理員模式</span>
-                </div>
-                <div>
-                    <label class="block text-xs font-semibold text-slate-600 mb-1">選擇編輯對象義工</label>
-                    <select id="profile-user-select" onchange="switchCurrentUser(this.value)" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-sm"></select>
-                </div>
-                <div class="space-y-3">
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">義工姓名</label>
-                        <input type="text" id="profile-name" class="w-full border border-slate-300 rounded-xl p-2 text-sm">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">聯絡電話 / Line ID</label>
-                        <input type="text" id="profile-contact" class="w-full border border-slate-300 rounded-xl p-2 text-sm">
-                    </div>
-                    <div class="bg-amber-50 p-3 rounded-xl border border-amber-200">
-                        <label class="block text-xs font-bold text-amber-900 mb-1"><i class="fa-solid fa-graduation-cap"></i> 目前學習/培訓項目</label>
-                        <input type="text" id="profile-learning" class="w-full bg-white border border-amber-300 rounded-lg p-2 text-xs">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-2">已勝任崗位 (可複選)</label>
-                        <div class="grid grid-cols-2 gap-2 text-xs">
-                            <label class="flex items-center gap-2 p-2.5 border rounded-xl bg-slate-50"><input type="checkbox" id="role-lighting" value="燈光"> 燈光</label>
-                            <label class="flex items-center gap-2 p-2.5 border rounded-xl bg-slate-50"><input type="checkbox" id="role-vj" value="VJ"> VJ</label>
-                            <label class="flex items-center gap-2 p-2.5 border rounded-xl bg-slate-50"><input type="checkbox" id="role-ppr" value="PPR"> PPR</label>
-                            <label class="flex items-center gap-2 p-2.5 border rounded-xl bg-slate-50"><input type="checkbox" id="role-sm" value="舞監"> 舞監</label>
-                        </div>
-                    </div>
-                </div>
-                <div id="profile-action-buttons" class="flex flex-col gap-2">
-                    <div class="flex gap-2">
-                        <button id="save-profile-btn" onclick="saveProfile()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-xl text-xs transition">更新資料</button>
-                        <button id="add-volunteer-btn" onclick="addNewVolunteerPrompt()" class="px-3 bg-slate-100 text-slate-700 font-semibold py-2.5 rounded-xl text-xs border border-slate-200">新增義工</button>
-                    </div>
-                    <!-- 本機救援按鈕 -->
-                    <button onclick="restoreFromLocalStorage()" class="w-full bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold py-2 rounded-xl text-xs border border-blue-200 transition flex items-center justify-center gap-1.5">
-                        <i class="fa-solid fa-rotate-left"></i> 救回這台裝置的舊請假紀錄
-                    </button>
-                </div>
-            </div>
-            <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
-                <h3 class="text-xs font-bold text-slate-800 border-b border-slate-100 pb-2"><i class="fa-solid fa-users text-emerald-600"></i> 全員義工學習進度總覽</h3>
-                <div id="volunteers-learning-summary" class="space-y-2 text-xs"></div>
+            <div class="panel stack">
+                <h2>全員崗位與學習進度</h2>
+                <div id="volunteers-learning-summary" class="list" style="max-height:none"></div>
             </div>
         </section>
     </main>
 
-    <!-- Bottom Navigation -->
-    <nav class="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 z-40">
-        <div class="max-w-md mx-auto flex justify-around py-1.5">
-            <button id="nav-rules" onclick="switchTab('rules')" class="flex flex-col items-center py-1 px-1 text-emerald-600 font-semibold"><i class="fa-solid fa-book-bookmark text-base mb-0.5"></i><span class="text-[10px]">服事規範</span></button>
-            <button id="nav-schedule" onclick="switchTab('schedule')" class="flex flex-col items-center py-1 px-1 text-slate-400 font-medium"><i class="fa-solid fa-calendar-days text-base mb-0.5"></i><span class="text-[10px]">輪值表</span></button>
-            <button id="nav-manager" onclick="switchTab('manager')" class="flex flex-col items-center py-1 px-1 text-slate-400 font-medium hidden"><i class="fa-solid fa-sliders text-base mb-0.5"></i><span class="text-[10px]">手動排班</span></button>
-            <button id="nav-admin" onclick="switchTab('admin')" class="flex flex-col items-center py-1 px-1 text-slate-400 font-medium"><i class="fa-solid fa-file-export text-base mb-0.5"></i><span class="text-[10px]">總表</span></button>
-            <button id="nav-unavail" onclick="switchTab('unavail')" class="flex flex-col items-center py-1 px-1 text-slate-400 font-medium"><i class="fa-solid fa-calendar-xmark text-base mb-0.5"></i><span class="text-[10px]">請假登記</span></button>
-            <button id="nav-profile" onclick="switchTab('profile')" class="flex flex-col items-center py-1 px-1 text-slate-400 font-medium hidden"><i class="fa-solid fa-user-gear text-base mb-0.5"></i><span class="text-[10px]">義工設定</span></button>
-        </div>
-    </nav>
-
-    <!-- Modal: Password -->
-    <div id="password-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
-        <div class="bg-white rounded-2xl max-w-xs w-full p-5 space-y-4 shadow-2xl">
-            <h3 class="font-bold text-sm text-slate-900 border-b pb-2"><i class="fa-solid fa-lock text-emerald-600"></i> 管理者驗證</h3>
-            <div>
-                <input type="password" id="manager-password-input" class="w-full border rounded-xl p-2 text-sm text-center font-mono" placeholder="****">
-                <p id="password-error" class="text-[11px] text-red-500 mt-1 hidden">密碼錯誤！</p>
-            </div>
-            <div class="flex gap-2">
-                <button onclick="closePasswordModal()" class="flex-1 bg-slate-100 py-2 rounded-xl text-xs font-semibold">取消</button>
-                <button onclick="verifyManagerPassword()" class="flex-1 bg-emerald-600 text-white py-2 rounded-xl text-xs font-semibold">確認</button>
-            </div>
-        </div>
+    <div id="password-modal" class="scrim" hidden>
+        <form class="panel stack" role="dialog" aria-modal="true" aria-labelledby="pw-title" onsubmit="event.preventDefault(); verifyManagerPassword()">
+            <h2 id="pw-title">管理者驗證</h2>
+            <label class="field">管理密碼<input type="password" id="manager-password-input" autocomplete="off"></label>
+            <p id="password-error" class="err" hidden>密碼不正確，請再試一次。</p>
+            <div class="row"><button type="button" class="btn grow" onclick="closePasswordModal()">取消</button><button type="submit" class="btn main grow">登入</button></div>
+        </form>
     </div>
-
-    <!-- Toast Notification -->
-    <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 bg-slate-900 text-white px-4 py-2 rounded-full text-xs z-50 transition duration-300 opacity-0 pointer-events-none flex items-center gap-2">
-        <i class="fa-solid fa-circle-check text-emerald-400"></i><span id="toast-message">操作成功</span>
-    </div>
+    <div id="toast" role="status"><span id="toast-message"></span></div>
 
     <script>
         const SUPABASE_URL = "https://ejesbvchrstwzbilkvso.supabase.co";
@@ -290,7 +328,7 @@
             }
         } catch (e) { console.warn("Supabase 跳過", e); }
 
-        const ROLES = ['燈光', 'VJ', 'PPR', '舞監'];
+        const ROLES = ['主舞監', '舞監', 'VJ', 'PPR', '燈光'];
         const SESSIONS = [
             { key: 'Thu_1930', name: '週四 19:30', day: 'Thu', masterLabel: 'Thu' },
             { key: 'Sat_1900', name: '週六 19:00', day: 'Sat', masterLabel: 'Sat' },
@@ -471,344 +509,227 @@
             }, "已救回這台裝置的舊請假紀錄！");
         }
 
-
         function updateSyncStatus(online, msg) {
-            document.getElementById('sync-status-dot').className = online ? "w-2 h-2 rounded-full bg-emerald-500 animate-pulse" : "w-2 h-2 rounded-full bg-amber-500";
+            document.getElementById('sync-status-dot').className = online ? "dot on" : "dot";
             document.getElementById('sync-status-text').textContent = msg;
         }
 
-        function formatDateKey(d) {
-            const m = d.getMonth() + 1;
-            const day = d.getDate();
-            return d.getFullYear() <= 2026 ? `${m}/${day}` : `${d.getFullYear()}/${m}/${day}`;
-        }
+        // ===== 日期與場次 =====
+        const $ = id => document.getElementById(id);
+        const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        const pad = n => String(n).padStart(2, '0');
+        const WD = '日一二三四五六';
+        const startOfToday = () => { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); };
+        const ymOf = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
+        const isoOf = d => `${ymOf(d)}-${pad(d.getDate())}`;
+        const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+        const FIRST_MONTH = '2026-10'; // 班表資料從這個月開始
 
+        // 雲端資料的日期鍵：2026 年（含）以前不帶年份，之後帶年份。請勿更改，否則會對不到舊資料。
+        function formatDateKey(d) {
+            const md = `${d.getMonth() + 1}/${d.getDate()}`;
+            return d.getFullYear() <= 2026 ? md : `${d.getFullYear()}/${md}`;
+        }
         function formatDateDisplay(d) {
             return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`;
         }
+        function sessionsOn(d) {
+            const day = ['Sun', '', '', '', 'Thu', '', 'Sat'][d.getDay()];
+            return SESSIONS.filter(s => s.day === day).map(s => ({
+                rKey: `${formatDateKey(d)}_${s.key}`, date: d, s, ym: ymOf(d),
+                label: `${formatDateDisplay(d)} ${s.name}`
+            }));
+        }
+        function monthSessions(ym) {
+            const [y, m] = ym.split('-').map(Number), out = [];
+            for (let d = new Date(y, m - 1, 1); d.getMonth() === m - 1; d = addDays(d, 1)) out.push(...sessionsOn(d));
+            return out;
+        }
 
+        // 從本週到 2027 年底（或今年底），每週一筆
         function generateWeekendDates() {
-            const list = [];
-            const now = new Date();
-            const targetEndYear = Math.max(2027, now.getFullYear());
-            const endDate = new Date(targetEndYear, 11, 31, 23, 59, 59);
-            let curr = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-            while (curr.getDay() !== 6 && curr <= endDate) curr.setDate(curr.getDate() + 1);
-            let idx = 1;
-            while (curr <= endDate) {
-                const sat = new Date(curr);
-                const sun = new Date(curr); sun.setDate(sun.getDate() + 1);
-                const thu = new Date(curr); thu.setDate(thu.getDate() - 2);
-
+            const list = [], today = startOfToday();
+            const end = new Date(Math.max(2027, today.getFullYear()), 11, 31);
+            let sat = today.getDay() === 0 ? addDays(today, -1) : addDays(today, 6 - today.getDay()); // 週日當天仍算本週
+            for (let id = 1; addDays(sat, -2) <= end; sat = addDays(sat, 7), id++) {
+                const thu = addDays(sat, -2), sun = addDays(sat, 1);
                 list.push({
-                    id: idx++,
-                    yearMonth: `${sat.getFullYear()}-${String(sat.getMonth() + 1).padStart(2, '0')}`,
-                    label: `${sat.getFullYear()}年 ${sat.getMonth() + 1}月第 ${Math.ceil(sat.getDate() / 7)} 週`,
-                    thuKey: formatDateKey(thu),
-                    satKey: formatDateKey(sat),
-                    sunKey: formatDateKey(sun),
-                    thuDisplay: formatDateDisplay(thu),
-                    satDisplay: formatDateDisplay(sat),
-                    sunDisplay: formatDateDisplay(sun)
+                    id, sessions: [thu, sat, sun].filter(d => d <= end).flatMap(sessionsOn),
+                    label: `${sat.getFullYear()}年${sat.getMonth() + 1}月第 ${Math.ceil(sat.getDate() / 7)} 週（${thu.getMonth() + 1}/${thu.getDate()}–${sun.getMonth() + 1}/${sun.getDate()}）`
                 });
-                curr.setDate(curr.getDate() + 7);
             }
             return list;
         }
+        const getAllSessionsList = () => weekendDates.flatMap(w => w.sessions);
+        const upcomingMonths = () => [...new Set(getAllSessionsList().map(x => x.ym))];
+        const ymLabel = ym => { const [y, m] = ym.split('-'); return `${y}年${Number(m)}月`; };
 
-        function populateMonthFilters() {
-            const months = [...new Set(weekendDates.map(w => w.yearMonth))];
-            const optionsHtml = `<option value="all">全部月份</option>` + months.map(ym => {
-                const [y, m] = ym.split('-');
-                return `<option value="${ym}">${y}年${parseInt(m, 10)}月</option>`;
-            }).join('');
-
-            ['schedule-month-filter', 'admin-month-filter', 'unavail-month-filter'].forEach(id => {
-                const el = document.getElementById(id);
-                if (!el) return;
-                const prev = el.value || 'all';
-                el.innerHTML = optionsHtml;
-                if ([...el.options].some(o => o.value === prev)) el.value = prev;
+        // ===== 查詢 =====
+        const volById = id => id ? volunteers.find(v => v.id === id) : undefined;
+        const onLeave = (v, rKey) => !!v && (v.unavail || []).includes(rKey);
+        function rosterOf(rKey) {
+            const data = rosters[rKey] || {}, curr = getActiveUser();
+            return ROLES.map(role => {
+                const v = volById(data[role]);
+                return { role, v, self: !!(v && curr && v.id === curr.id), leave: onLeave(v, rKey) };
             });
         }
 
-        function getWeekSessions(w) {
-            return [
-                { keyDate: w.thuKey, displayDate: w.thuDisplay, s: SESSIONS[0] },
-                { keyDate: w.satKey, displayDate: w.satDisplay, s: SESSIONS[1] },
-                { keyDate: w.sunKey, displayDate: w.sunDisplay, s: SESSIONS[2] },
-                { keyDate: w.sunKey, displayDate: w.sunDisplay, s: SESSIONS[3] }
-            ];
-        }
-
-        function getAllSessionsList() {
-            let allSess = [];
-            weekendDates.forEach(w => {
-                const weekSess = getWeekSessions(w);
-                weekSess.forEach(item => {
-                    allSess.push({
-                        rKey: `${item.keyDate}_${item.s.key}`,
-                        label: `${item.displayDate} ${item.s.name}`,
-                        weekLabel: w.label,
-                        yearMonth: w.yearMonth
-                    });
-                });
-            });
-            return allSess;
-        }
+        // ===== 畫面 =====
+        let scheduleMode = 'calendar', scheduleMonth = '', selectedDay = '';
 
         function refreshUI() {
             populateMonthFilters();
-            renderTopUserSelector();
-            populateUserSelector();
+            populateUserSelectors();
             updateProfileUI();
             renderVolunteersLearningSummary();
-            renderScheduleCards();
+            renderSchedule();
             renderUnavailDatesTab();
             if (isManagerMode) renderManagerBoard();
             renderMasterRoster();
         }
 
-        function renderTopUserSelector() {
-            const container = document.getElementById('top-user-selector-container');
-            if (!container) return;
-            const curr = getActiveUser();
-            container.innerHTML = `
-                <div class="bg-white rounded-2xl p-3 border border-slate-200 shadow-sm mb-4 flex items-center justify-between gap-2">
-                    <div class="flex items-center gap-2 flex-1 min-w-0">
-                        <i class="fa-solid fa-circle-user ${curr ? 'text-emerald-600' : 'text-amber-500'} text-xl shrink-0"></i>
-                        <div class="text-xs flex-1 min-w-0">
-                            <span class="text-slate-400 block text-[10px]">當前選取義工：</span>
-                            <select onchange="switchCurrentUser(this.value)" class="font-bold ${curr ? 'text-slate-800 bg-slate-50' : 'text-amber-700 bg-amber-50 border-amber-300'} border rounded-lg px-2 py-1 text-xs w-full">
-                                <option value="" ${!curr ? 'selected' : ''}>-- 請選擇自己的名字 --</option>
-                                ${volunteers.map(v => `<option value="${v.id}" ${curr && (v.id === curr.id) ? 'selected' : ''}>${v.name}</option>`).join('')}
-                            </select>
-                        </div>
-                    </div>
-                </div>
-            `;
-        }
-
-        function populateUserSelector() {
-            const select = document.getElementById('profile-user-select');
-            if (!select) return;
-            const curr = getActiveUser();
-            select.innerHTML = `<option value="">-- 請選擇義工 --</option>` + volunteers.map(v => `<option value="${v.id}" ${curr && (v.id === curr.id) ? 'selected' : ''}>${v.name}</option>`).join('');
-        }
-
-        function switchCurrentUser(id) {
-            activeUserId = id;
-            refreshUI();
-        }
-
-        function updateProfileUI() {
-            const u = getActiveUser();
-            document.getElementById('profile-name').value = u ? (u.name || '') : '';
-            document.getElementById('profile-contact').value = u ? (u.contact || '') : '';
-            document.getElementById('profile-learning').value = u ? (u.learning || '') : '';
-            document.getElementById('role-lighting').checked = u ? (u.roles || []).includes('燈光') : false;
-            document.getElementById('role-vj').checked = u ? (u.roles || []).includes('VJ') : false;
-            document.getElementById('role-ppr').checked = u ? (u.roles || []).includes('PPR') : false;
-            document.getElementById('role-sm').checked = u ? (u.roles || []).includes('舞監') : false;
-        }
-
-        function saveProfile() {
-            if (!isManagerMode) return;
-            const cur = getActiveUser();
-            if (!cur) { alert("請先選取要編輯的義工！"); return; }
-            const id = cur.id;
-            const name = document.getElementById('profile-name').value.trim();
-            const contact = document.getElementById('profile-contact').value.trim();
-            const learning = document.getElementById('profile-learning').value.trim();
-            const r = [];
-            if (document.getElementById('role-lighting').checked) r.push('燈光');
-            if (document.getElementById('role-vj').checked) r.push('VJ');
-            if (document.getElementById('role-ppr').checked) r.push('PPR');
-            if (document.getElementById('role-sm').checked) r.push('舞監');
-            saveChange(state => {
-                const u = state.volunteers.find(v => v.id === id);
-                if (!u) { alert("這位義工已被其他人刪除"); return false; }
-                u.name = name || u.name;
-                u.contact = contact;
-                u.learning = learning;
-                u.roles = r;
-            }, "資料已儲存！");
-        }
-
-        function addNewVolunteerPrompt() {
-            if (!isManagerMode) return;
-            const name = prompt("輸入義工姓名：");
-            if (!name) return;
-            const newV = { id: 'v_' + Date.now(), name: name.trim(), contact: '', learning: '', roles: ['燈光'], unavail: [] };
-            activeUserId = newV.id;
-            saveChange(state => { state.volunteers.push(newV); }, `新增：${name}`);
-        }
-
-        function deleteVolunteer(volId, volName) {
-            if (!isManagerMode) return;
-            if (volunteers.length <= 1) { alert("至少需要保留一位義工！"); return; }
-            if (!confirm(`確定要刪除義工「${volName}」嗎？此動作將同步移除其排班紀錄。`)) return;
-
-            if (activeUserId === volId) activeUserId = '';
-            saveChange(state => {
-                if (state.volunteers.length <= 1) { alert("至少需要保留一位義工！"); return false; }
-                state.volunteers = state.volunteers.filter(v => v.id !== volId);
-                Object.keys(state.rosters).forEach(rKey => {
-                    ROLES.forEach(r => {
-                        if (state.rosters[rKey] && state.rosters[rKey][r] === volId) delete state.rosters[rKey][r];
-                    });
-                });
-            }, `已移除義工：${volName}`);
-        }
-
-        function autoGenerateRoster() {
-            if (!confirm("確定要自動生成智慧排班嗎？這將考慮義工不可服事時間並覆蓋現有排班！")) return;
-
-            saveChange(state => {
-            const volunteers = state.volunteers, rosters = state.rosters;
-            let roleCounts = {};
-            volunteers.forEach(v => roleCounts[v.id] = 0);
-
-            weekendDates.forEach(w => {
-                const sess = getWeekSessions(w);
-                sess.forEach(item => {
-                    const rKey = `${item.keyDate}_${item.s.key}`;
-                    rosters[rKey] = {};
-
-                    ROLES.forEach(r => {
-                        const currentSessionAssignedIds = Object.values(rosters[rKey]);
-
-                        const candidates = volunteers.filter(v => {
-                            const isCapable = (v.roles || []).includes(r);
-                            const isUnavailable = (v.unavail || []).includes(rKey);
-                            const isAlreadyAssignedInThisSession = currentSessionAssignedIds.includes(v.id);
-                            return isCapable && !isUnavailable && !isAlreadyAssignedInThisSession;
-                        });
-
-                        if (candidates.length > 0) {
-                            candidates.sort((a, b) => (roleCounts[a.id] || 0) - (roleCounts[b.id] || 0));
-                            const chosen = candidates[0];
-                            rosters[rKey][r] = chosen.id;
-                            roleCounts[chosen.id] = (roleCounts[chosen.id] || 0) + 1;
-                        }
-                    });
-                });
+        function populateMonthFilters() {
+            const html = `<option value="all">全部月份</option>` + upcomingMonths().map(ym => `<option value="${ym}">${ymLabel(ym)}</option>`).join('');
+            ['admin-month-filter', 'unavail-month-filter'].forEach(id => {
+                const el = $(id), prev = el.value || 'all';
+                el.innerHTML = html;
+                if ([...el.options].some(o => o.value === prev)) el.value = prev;
             });
-
-            }, "已完成自動智慧排班！");
         }
 
-        function renderVolunteersLearningSummary() {
-            const container = document.getElementById('volunteers-learning-summary'); if (!container) return;
-            container.innerHTML = volunteers.map(v => `
-                <div class="p-2.5 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between gap-2">
-                    <div class="flex-1 min-w-0">
-                        <div class="flex items-center gap-2 font-bold">
-                            <span class="text-slate-800">${v.name}</span>
-                            <span class="text-[10px] text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">${(v.roles || []).join(', ') || '無崗位'}</span>
-                        </div>
-                        <div class="text-[11px] text-amber-800 bg-amber-50 px-2 py-0.5 rounded mt-1 truncate">${v.learning || '無特別註記'}</div>
-                    </div>
-                    ${isManagerMode ? `
-                        <button onclick="deleteVolunteer('${v.id}', '${v.name}')" class="px-2.5 py-1 text-xs text-red-600 hover:bg-red-50 border border-red-200 rounded-lg font-semibold shrink-0 transition flex items-center gap-1">
-                            <i class="fa-solid fa-trash-can"></i> 移除
-                        </button>
-                    ` : ''}
-                </div>`).join('');
+        function populateUserSelectors() {
+            const curr = getActiveUser();
+            const opts = volunteers.map(v => `<option value="${esc(v.id)}" ${curr && v.id === curr.id ? 'selected' : ''}>${esc(v.name)}</option>`).join('');
+            $('top-user-select').innerHTML = `<option value="">請選擇自己的名字</option>` + opts;
+            $('top-user-select').className = curr ? 'set' : '';
+            $('profile-user-select').innerHTML = `<option value="">請選擇義工</option>` + opts;
         }
 
+        function switchCurrentUser(id) { activeUserId = id; refreshUI(); }
+
+        // ----- 輪值表：月曆與清單 -----
+        function scheduleMonths() {
+            const out = [], last = upcomingMonths().slice(-1)[0] || ymOf(new Date());
+            let [y, m] = FIRST_MONTH.split('-').map(Number);
+            for (let ym = FIRST_MONTH; ym <= last;) { out.push(ym); m++; if (m > 12) { m = 1; y++; } ym = `${y}-${pad(m)}`; }
+            return out;
+        }
+        function setMonth(ym) { scheduleMonth = ym; selectedDay = ''; renderSchedule(); }
+        function stepMonth(n) {
+            const all = scheduleMonths(), i = all.indexOf(scheduleMonth === 'all' ? ymOf(new Date()) : scheduleMonth) + n;
+            if (all[i]) setMonth(all[i]);
+        }
+        function setScheduleMode(mode) {
+            scheduleMode = mode;
+            if (mode === 'calendar' && scheduleMonth === 'all') scheduleMonth = ymOf(new Date());
+            renderSchedule();
+        }
+        function filterScheduleView(f) {
+            if (f === 'mine' && !getActiveUser()) { showToast('請先在上方選擇自己的名字'); $('top-user-select').focus(); return; }
+            scheduleFilter = f; renderSchedule();
+        }
+
+        function renderSchedule() {
+            const months = scheduleMonths(), isCal = scheduleMode === 'calendar';
+            if (!scheduleMonth) scheduleMonth = ymOf(new Date());
+            if (!getActiveUser()) scheduleFilter = 'all';
+            $('schedule-month').innerHTML = (isCal ? '' : `<option value="all">全部月份</option>`) + months.map(ym => `<option value="${ym}">${ymLabel(ym)}</option>`).join('');
+            $('schedule-month').value = scheduleMonth;
+            const i = months.indexOf(scheduleMonth);
+            $('month-prev').disabled = i === 0;
+            $('month-next').disabled = i === months.length - 1;
+            $('view-cal-btn').setAttribute('aria-pressed', isCal);
+            $('view-list-btn').setAttribute('aria-pressed', !isCal);
+            $('filter-all-btn').setAttribute('aria-pressed', scheduleFilter === 'all');
+            $('filter-mine-btn').setAttribute('aria-pressed', scheduleFilter === 'mine');
+            $('calendar-view').hidden = !isCal;
+            $('schedule-cards-list').hidden = isCal;
+            if (isCal) renderCalendar(); else renderScheduleCards();
+        }
+
+        function chipHtml(x) {
+            const r = rosterOf(x.rKey), mine = r.filter(p => p.self), leave = r.filter(p => p.leave).length;
+            return `<div class="chip ${mine.length ? 'me' : ''}">
+                <div class="t"><span>${x.s.name.slice(-5)}</span><i>${r.filter(p => p.v).length}/${ROLES.length}</i></div>
+                ${mine.length ? `<div class="mine short">${mine.map(p => p.role).join('、')}</div>` : ''}
+                ${leave ? `<div class="warn short">請假 ${leave}</div>` : ''}
+                <div class="names">${r.map(p => `<div><span>${p.role}</span>${p.v ? `<b style="font-weight:500" class="${p.leave ? 'leave' : p.self ? 'self' : ''}">${esc(p.v.name)}${p.leave ? '（請假）' : ''}</b>` : '<em>未排</em>'}</div>`).join('')}</div>
+            </div>`;
+        }
+
+        function renderCalendar() {
+            const [y, m] = scheduleMonth.split('-').map(Number), today = startOfToday(), first = new Date(y, m - 1, 1);
+            const days = new Date(y, m, 0).getDate(), lead = (first.getDay() + 6) % 7; // 週一開始，週六日相鄰
+            if (!selectedDay) {
+                const list = monthSessions(scheduleMonth);
+                const next = list.find(x => x.date >= today) || list[0];
+                selectedDay = next ? isoOf(next.date) : '';
+            }
+            let html = [1, 2, 3, 4, 5, 6, 0].map(d => `<div class="dow ${[4, 6, 0].includes(d) ? 'on' : ''}">${WD[d]}</div>`).join('');
+            html += '<div class="day out"></div>'.repeat(lead);
+            for (let n = 1; n <= days; n++) {
+                const d = new Date(y, m - 1, n), iso = isoOf(d), sess = sessionsOn(d);
+                const num = `<span class="num ${+d === +today ? 'today' : ''}">${n}</span>`;
+                html += sess.length
+                    ? `<button type="button" class="day has ${iso === selectedDay ? 'sel' : ''} ${d < today ? 'past' : ''}" onclick="selectDay('${iso}')" aria-pressed="${iso === selectedDay}" aria-label="${m}月${n}日，${sess.length} 場聚會">${num}<div class="chips">${sess.map(chipHtml).join('')}</div></button>`
+                    : `<div class="day">${num}</div>`;
+            }
+            html += '<div class="day out"></div>'.repeat((7 - (lead + days) % 7) % 7);
+            $('calendar-grid').innerHTML = html;
+            $('calendar-grid').classList.toggle('only-mine', scheduleFilter === 'mine');
+            renderDayDetail();
+        }
+        function selectDay(iso) {
+            selectedDay = iso;
+            renderCalendar();
+            $('day-detail').scrollIntoView({ block: 'nearest' });
+        }
+        function renderDayDetail() {
+            if (!selectedDay) { $('day-detail').innerHTML = ''; return; }
+            const [y, m, n] = selectedDay.split('-').map(Number), d = new Date(y, m - 1, n);
+            $('day-detail').innerHTML = `<h2 style="font-size:18px">${m}月${n}日（${WD[d.getDay()]}）</h2><div class="cards">${sessionsOn(d).map(x => cardHtml(x, x.s.name)).join('')}</div>`;
+        }
+
+        function cardHtml(x, title) {
+            const r = rosterOf(x.rKey), canEdit = isManagerMode && weekendDates.some(w => w.sessions.some(z => z.rKey === x.rKey));
+            return `<article class="card ${r.some(p => p.self) ? 'me' : ''} ${x.date < startOfToday() ? 'past' : ''}">
+                <div class="card-h"><b>${title}</b>${canEdit ? `<button class="btn small" onclick="editSession('${x.rKey}')">編輯</button>` : ''}</div>
+                ${r.map(p => `<div class="line ${p.self ? 'self' : ''}"><span>${p.role}</span><span class="who ${p.v ? '' : 'none'}">${p.v ? esc(p.v.name) : '未排'}</span>${p.leave ? '<span class="tag">請假</span>' : ''}</div>`).join('')}
+            </article>`;
+        }
         function renderScheduleCards() {
-            const container = document.getElementById('schedule-cards-list'); if (!container) return;
-            container.innerHTML = '';
-            const curr = getActiveUser();
-            const monthFilter = document.getElementById('schedule-month-filter')?.value || 'all';
-
-            weekendDates.forEach(w => {
-                if (monthFilter !== 'all' && w.yearMonth !== monthFilter) return;
-                const sess = getWeekSessions(w);
-                sess.forEach(item => {
-                    const rKey = `${item.keyDate}_${item.s.key}`, rosterData = rosters[rKey] || {};
-                    let isMine = curr && ROLES.some(r => rosterData[r] === curr.id);
-                    if (scheduleFilter === 'mine' && !isMine) return;
-
-                    let grid = ROLES.map(r => {
-                        const v = volunteers.find(vol => vol.id === rosterData[r]);
-                        const isSelf = v && curr && (v.id === curr.id);
-                        
-                        const bgClass = isSelf 
-                            ? "bg-amber-100 border-amber-400 text-amber-950 font-bold shadow-sm ring-2 ring-amber-300" 
-                            : "bg-slate-50 border-slate-200 text-slate-800";
-                        const roleClass = isSelf ? "text-amber-800 font-bold" : "text-slate-500";
-
-                        return `
-                            <div class="p-2 rounded-xl border flex justify-between text-xs transition ${bgClass}">
-                                <span class="${roleClass}">${r}</span>
-                                <span>${v ? v.name : '待補充'}${isSelf ? ' ★' : ''}</span>
-                            </div>
-                        `;
-                    }).join('');
-
-                    const card = document.createElement('div');
-                    card.className = "bg-white rounded-2xl border p-3.5 space-y-2 shadow-sm";
-                    card.innerHTML = `<div class="font-bold text-xs border-b pb-1 text-slate-800"><i class="fa-solid fa-clock text-emerald-600"></i> ${item.displayDate} ${item.s.name}</div><div class="grid grid-cols-2 gap-2">${grid}</div>`;
-                    container.appendChild(card);
-                });
-            });
+            const today = startOfToday(), curr = getActiveUser();
+            const list = (scheduleMonth === 'all' ? getAllSessionsList().filter(x => x.date >= today) : monthSessions(scheduleMonth))
+                .filter(x => scheduleFilter === 'all' || rosterOf(x.rKey).some(p => p.self));
+            $('schedule-cards-list').innerHTML = list.map(x => cardHtml(x, x.label)).join('')
+                || `<p class="empty" style="grid-column:1/-1">${curr ? esc(curr.name) : ''}這段期間沒有排班。</p>`;
+        }
+        function editSession(rKey) {
+            const w = weekendDates.find(w => w.sessions.some(x => x.rKey === rKey));
+            if (!w) return;
+            renderManagerBoard(w.id);
+            switchTab('manager');
         }
 
+        // ----- 請假登記 -----
         function renderUnavailDatesTab() {
-            const currV = getActiveUser();
-            const nameSpan = document.getElementById('unavail-user-name');
-            if (nameSpan) {
-                nameSpan.textContent = currV ? currV.name : '（請先於上方選擇您的名字）';
-                nameSpan.className = currV ? "font-bold text-emerald-700" : "font-bold text-amber-600";
-            }
-
-            const monthFilter = document.getElementById('unavail-month-filter')?.value || 'all';
-            const listContainer = document.getElementById('unavail-weeks-list');
-            const allSessions = getAllSessionsList().filter(s => monthFilter === 'all' || s.yearMonth === monthFilter);
-
-            if (listContainer) {
-                const userUnavail = (currV && currV.unavail) ? currV.unavail : [];
-                listContainer.innerHTML = allSessions.map(s => {
-                    const isChecked = userUnavail.includes(s.rKey);
-                    return `
-                        <label class="flex items-center justify-between p-2.5 rounded-xl border ${isChecked ? 'bg-rose-50 border-rose-300' : 'bg-slate-50 border-slate-200'} transition cursor-pointer hover:bg-slate-100">
-                            <div>
-                                <span class="font-bold text-slate-800 text-xs">${s.label}</span>
-                                <span class="text-[10px] text-slate-400 block">${s.weekLabel}</span>
-                            </div>
-                            <input type="checkbox" value="${s.rKey}" class="unavail-checkbox h-4 w-4 text-rose-600 rounded border-slate-300 focus:ring-rose-500 cursor-pointer" ${isChecked ? 'checked' : ''}>
-                        </label>
-                    `;
-                }).join('');
-            }
-
-            const summaryContainer = document.getElementById('unavail-summary-list');
-            if (summaryContainer) {
-                summaryContainer.innerHTML = allSessions.map(s => {
-                    const unavailVols = volunteers.filter(v => (v.unavail || []).includes(s.rKey));
-                    return `
-                        <div class="p-2 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between gap-2">
-                            <span class="font-bold text-slate-800 shrink-0 text-xs">${s.label}</span>
-                            <div class="text-right">
-                                ${unavailVols.length > 0 
-                                    ? `<span class="text-rose-600 font-bold bg-rose-50 px-2 py-0.5 rounded border border-rose-200 text-[11px]">${unavailVols.map(v => v.name).join(', ')} 請假</span>` 
-                                    : `<span class="text-emerald-600 text-[11px] font-medium"><i class="fa-solid fa-check"></i> 可服事</span>`}
-                            </div>
-                        </div>
-                    `;
-                }).join('');
-            }
+            const currV = getActiveUser(), month = $('unavail-month-filter').value || 'all';
+            $('unavail-user-name').textContent = currV ? currV.name : '請先在上方選擇自己的名字';
+            const list = getAllSessionsList().filter(x => month === 'all' || x.ym === month);
+            $('unavail-weeks-list').innerHTML = list.map(x => {
+                const off = onLeave(currV, x.rKey);
+                return `<label class="item ${off ? 'off' : ''}"><span>${x.label}</span><input type="checkbox" value="${x.rKey}" class="unavail-checkbox" onchange="this.parentNode.classList.toggle('off', this.checked)" ${off ? 'checked' : ''} ${currV ? '' : 'disabled'}></label>`;
+            }).join('');
+            $('unavail-summary-list').innerHTML = list.map(x => {
+                const names = volunteers.filter(v => onLeave(v, x.rKey)).map(v => esc(v.name)).join('、');
+                return `<div class="item"><span style="flex:none">${x.label}</span>${names ? `<span class="off-names">${names}</span>` : '<span class="hint">無人請假</span>'}</div>`;
+            }).join('');
         }
 
         function saveUnavailDates() {
             const currV = getActiveUser();
-            if (!currV) {
-                alert("請先在頂部選擇您的名字後再進行請假儲存！");
-                return;
-            }
-
+            if (!currV) { alert("請先在上方選擇您的名字，再儲存請假。"); return; }
             const id = currV.id;
             const checks = [...document.querySelectorAll('.unavail-checkbox')].map(cb => [cb.value, cb.checked]);
             saveChange(state => {
@@ -817,149 +738,163 @@
                 const set = new Set(u.unavail || []);
                 checks.forEach(([key, checked]) => { if (checked) set.add(key); else set.delete(key); });
                 u.unavail = Array.from(set);
-            }, `已儲存 ${currV.name} 的場次請假設定！`);
+            }, `已儲存 ${currV.name} 的請假設定`);
         }
 
-        function filterScheduleView(f) {
-            scheduleFilter = f;
-            document.getElementById('filter-all-btn').className = f === 'all' ? "px-2 py-1 rounded-md bg-white font-bold" : "px-2 py-1 text-slate-600";
-            document.getElementById('filter-mine-btn').className = f === 'mine' ? "px-2 py-1 rounded-md bg-white font-bold" : "px-2 py-1 text-slate-600";
-            renderScheduleCards();
+        // ----- 總表與匯出 -----
+        function renderMasterRoster() {
+            const month = $('admin-month-filter').value || 'all';
+            $('master-roster-head').innerHTML = `<tr><th>日期場次</th>${ROLES.map(r => `<th>${r}</th>`).join('')}</tr>`;
+            $('master-roster-tbody').innerHTML = getAllSessionsList().filter(x => month === 'all' || x.ym === month).map(x =>
+                `<tr><td>${x.label}</td>${rosterOf(x.rKey).map(p => `<td class="${p.leave ? 'leave' : p.self ? 'self' : ''}">${p.v ? esc(p.v.name) : '–'}${p.leave ? '（請假）' : ''}</td>`).join('')}</tr>`).join('');
+        }
+        function exportRows() {
+            return [['日期場次', ...ROLES], ...getAllSessionsList().map(x => [x.label, ...rosterOf(x.rKey).map(p => p.v ? p.v.name : '-')])];
+        }
+        function exportCSV() {
+            const csv = '\uFEFF' + exportRows().map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
+            const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+            const link = document.createElement('a');
+            link.href = url; link.download = "服事輪值表_至2027年底.csv";
+            document.body.appendChild(link); link.click(); link.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            showToast("已下載 CSV");
+        }
+        function copyToClipboardTable() {
+            navigator.clipboard.writeText(exportRows().map(r => r.join('\t')).join('\n'))
+                .then(() => showToast("已複製表格"), () => showToast("無法複製，請改用下載 CSV"));
         }
 
-        function switchTab(tab) {
-            ['rules', 'schedule', 'unavail', 'profile', 'manager', 'admin'].forEach(t => {
-                document.getElementById(`tab-${t}`)?.classList.add('hidden');
-                document.getElementById(`nav-${t}`)?.classList.replace('text-emerald-600', 'text-slate-400');
-            });
-            document.getElementById(`tab-${tab}`)?.classList.remove('hidden');
-            document.getElementById(`nav-${tab}`)?.classList.replace('text-slate-400', 'text-emerald-600');
-            
-            if (tab === 'unavail') renderUnavailDatesTab();
-            if (tab === 'manager') renderManagerBoard();
-        }
-
-        function toggleManagerModePrompt() {
-            if (isManagerMode) {
-                isManagerMode = false;
-                document.getElementById('role-mode-text').textContent = "一般義工模式";
-                document.getElementById('manager-control-box').classList.add('hidden');
-                document.getElementById('nav-manager').classList.add('hidden');
-                document.getElementById('nav-profile').classList.add('hidden');
-                switchTab('rules');
-                refreshUI();
-            } else { document.getElementById('password-modal').classList.remove('hidden'); }
-        }
-
-        function verifyManagerPassword() {
-            if (document.getElementById('manager-password-input').value === managerPassword) {
-                isManagerMode = true;
-                document.getElementById('password-modal').classList.add('hidden');
-                document.getElementById('role-mode-text').textContent = "管理者模式";
-                document.getElementById('manager-control-box').classList.remove('hidden');
-                document.getElementById('nav-manager').classList.remove('hidden');
-                document.getElementById('nav-profile').classList.remove('hidden');
-                switchTab('manager'); showToast("已進入管理模式");
-                refreshUI();
-            } else { document.getElementById('password-error').classList.remove('hidden'); }
-        }
-
-        function closePasswordModal() { document.getElementById('password-modal').classList.add('hidden'); }
-
-        function renderManagerBoard() {
-            const select = document.getElementById('manager-week-selector'), container = document.getElementById('manager-board-container');
-            if (!container) return;
-            const prevVal = select.value;
-            select.innerHTML = weekendDates.map(w => `<option value="${w.id}">${w.label} (${w.thuDisplay}~${w.sunDisplay})</option>`).join('');
-            if (prevVal && weekendDates.some(w => String(w.id) === String(prevVal))) {
-                select.value = prevVal;
-            }
-            const week = weekendDates.find(w => w.id === parseInt(select.value || "1")) || weekendDates[0];
+        // ----- 管理者：手動與自動排班 -----
+        function renderManagerBoard(weekId) {
+            const select = $('manager-week-selector'), prev = String(weekId || select.value || '1');
+            select.innerHTML = weekendDates.map(w => `<option value="${w.id}">${w.label}</option>`).join('');
+            if (weekendDates.some(w => String(w.id) === prev)) select.value = prev;
+            const week = weekendDates.find(w => String(w.id) === select.value);
             if (!week) return;
-            container.innerHTML = '';
-            const sess = getWeekSessions(week);
-
-            sess.forEach(item => {
-                const rKey = `${item.keyDate}_${item.s.key}`, rosterData = rosters[rKey] || {};
-                let html = ROLES.map(r => `
-                    <div class="flex items-center justify-between p-2 bg-slate-50 border rounded-xl text-xs">
-                        <span class="font-bold text-slate-700">${r}</span>
-                        <select onchange="updateRosterAssignment('${rKey}', '${r}', this.value)" class="bg-white border rounded p-1">
-                            <option value="">-- 未指派 --</option>
-                            ${volunteers.map(v => {
-                                const isUnavail = (v.unavail || []).includes(rKey);
-                                return `<option value="${v.id}" ${rosterData[r] === v.id ? 'selected' : ''}>${v.name}${isUnavail ? ' (請假)' : ''}</option>`;
-                            }).join('')}
-                        </select>
-                    </div>`).join('');
-                const box = document.createElement('div');
-                box.className = "bg-white rounded-2xl border p-3.5 space-y-2 shadow-sm";
-                box.innerHTML = `<div class="font-bold text-xs border-b pb-1 text-slate-800">${item.displayDate} ${item.s.name}</div><div class="space-y-1.5">${html}</div>`;
-                container.appendChild(box);
-            });
+            $('manager-board-container').innerHTML = week.sessions.map(x => `<article class="card">
+                <div class="card-h"><b>${x.label}</b></div>
+                ${rosterOf(x.rKey).map(p => {
+                    const opt = v => `<option value="${esc(v.id)}" ${p.v && p.v.id === v.id ? 'selected' : ''}>${esc(v.name)}${onLeave(v, x.rKey) ? '（請假）' : ''}</option>`;
+                    const able = volunteers.filter(v => (v.roles || []).includes(p.role)), rest = volunteers.filter(v => !able.includes(v));
+                    return `<label class="line"><span>${p.role}</span><select onchange="updateRosterAssignment('${x.rKey}', '${p.role}', this.value)"><option value="">未指派</option><optgroup label="可擔任">${able.map(opt).join('')}</optgroup><optgroup label="其他義工">${rest.map(opt).join('')}</optgroup></select>${p.leave ? '<span class="tag">請假</span>' : ''}</label>`;
+                }).join('')}
+            </article>`).join('');
         }
-
         function updateRosterAssignment(rKey, role, volId) {
             saveChange(state => {
                 if (!state.rosters[rKey]) state.rosters[rKey] = {};
                 if (volId) state.rosters[rKey][role] = volId; else delete state.rosters[rKey][role];
             }, "排班已更動");
         }
-
         function clearAllRosters() {
-            if (confirm("確定要清空所有班表嗎？")) { saveChange(state => { state.rosters = {}; }, "已清空"); }
+            if (confirm("確定要清空所有班表嗎？")) saveChange(state => { state.rosters = {}; }, "已清空班表");
         }
-
-        function renderMasterRoster() {
-            const tbody = document.getElementById('master-roster-tbody'); if (!tbody) return;
-            tbody.innerHTML = '';
-            const curr = getActiveUser();
-            const monthFilter = document.getElementById('admin-month-filter')?.value || 'all';
-
-            weekendDates.forEach(w => {
-                if (monthFilter !== 'all' && w.yearMonth !== monthFilter) return;
-                const sess = getWeekSessions(w);
-                sess.forEach(item => {
-                    const rKey = `${item.keyDate}_${item.s.key}`, rosterData = rosters[rKey] || {};
-                    let tr = document.createElement('tr');
-                    let tds = `<td class="p-2 font-bold whitespace-nowrap">${item.displayDate} ${item.s.masterLabel || item.s.day}</td>` + ROLES.map(r => {
-                        const v = volunteers.find(vol => vol.id === rosterData[r]);
-                        const isSelf = v && curr && (v.id === curr.id);
-                        return `<td class="p-2 ${isSelf ? 'bg-amber-100 font-bold text-amber-900' : ''}">${v ? v.name : '-'}</td>`;
-                    }).join('');
-                    tr.innerHTML = tds; tbody.appendChild(tr);
+        function autoGenerateRoster() {
+            if (!confirm("自動排班會避開請假的人，但會覆蓋今天以後「所有」已排好的班表。確定要繼續嗎？")) return;
+            saveChange(state => {
+                const today = startOfToday(), counts = {};
+                state.volunteers.forEach(v => counts[v.id] = 0);
+                getAllSessionsList().filter(x => x.date >= today).forEach(({ rKey }) => {
+                    const slot = state.rosters[rKey] = {};
+                    ROLES.forEach(role => {
+                        const used = Object.values(slot);
+                        const pick = state.volunteers
+                            .filter(v => (v.roles || []).includes(role) && !(v.unavail || []).includes(rKey) && !used.includes(v.id))
+                            .sort((a, b) => counts[a.id] - counts[b.id])[0];
+                        if (pick) { slot[role] = pick.id; counts[pick.id]++; }
+                    });
                 });
-            });
+            }, "已完成自動智慧排班");
         }
 
-        function exportCSV() {
-            let csv = "data:text/csv;charset=utf-8,\uFEFF日期場次,燈光,VJ,PPR,舞監\n";
-            weekendDates.forEach(w => {
-                getWeekSessions(w).forEach(item => {
-                    const rKey = `${item.keyDate}_${item.s.key}`, rosterData = rosters[rKey] || {};
-                    csv += `"${item.displayDate} ${item.s.name}",` + ROLES.map(r => `"${volunteers.find(v => v.id === rosterData[r])?.name || '-'}"`).join(',') + "\n";
-                });
-            });
-            const link = document.createElement("a"); link.href = encodeURI(csv); link.download = "服事輪值表_至2027年底.csv";
-            document.body.appendChild(link); link.click(); document.body.removeChild(link); showToast("已下載 CSV");
+        // ----- 管理者：義工設定 -----
+        function updateProfileUI() {
+            const u = getActiveUser();
+            $('profile-name').value = u?.name || '';
+            $('profile-contact').value = u?.contact || '';
+            $('profile-learning').value = u?.learning || '';
+            $('profile-roles').innerHTML = ROLES.map(r => `<label><input type="checkbox" value="${r}" ${(u?.roles || []).includes(r) ? 'checked' : ''}>${r}</label>`).join('');
+        }
+        function saveProfile() {
+            if (!isManagerMode) return;
+            const cur = getActiveUser();
+            if (!cur) { alert("請先選取要編輯的義工！"); return; }
+            const id = cur.id, name = $('profile-name').value.trim(), contact = $('profile-contact').value.trim(), learning = $('profile-learning').value.trim();
+            const roles = [...document.querySelectorAll('#profile-roles input:checked')].map(c => c.value);
+            saveChange(state => {
+                const u = state.volunteers.find(v => v.id === id);
+                if (!u) { alert("這位義工已被其他人刪除"); return false; }
+                u.name = name || u.name;
+                u.contact = contact;
+                u.learning = learning;
+                u.roles = roles;
+            }, "資料已儲存");
+        }
+        function addNewVolunteerPrompt() {
+            if (!isManagerMode) return;
+            const name = (prompt("輸入義工姓名：") || '').trim();
+            if (!name) return;
+            const newV = { id: 'v_' + Date.now(), name, contact: '', learning: '', roles: ['燈光'], unavail: [] };
+            activeUserId = newV.id;
+            saveChange(state => { state.volunteers.push(newV); }, `已新增 ${name}`);
+        }
+        function deleteVolunteer(volId) {
+            if (!isManagerMode) return;
+            const vol = volById(volId);
+            if (!vol) return;
+            if (volunteers.length <= 1) { alert("至少需要保留一位義工！"); return; }
+            if (!confirm(`確定要刪除義工「${vol.name}」嗎？此動作將同步移除其排班紀錄。`)) return;
+            if (activeUserId === volId) activeUserId = '';
+            saveChange(state => {
+                if (state.volunteers.length <= 1) { alert("至少需要保留一位義工！"); return false; }
+                state.volunteers = state.volunteers.filter(v => v.id !== volId);
+                Object.values(state.rosters).forEach(slot => ROLES.forEach(r => { if (slot && slot[r] === volId) delete slot[r]; }));
+            }, `已移除 ${vol.name}`);
+        }
+        function renderVolunteersLearningSummary() {
+            $('volunteers-learning-summary').innerHTML = volunteers.map(v => `<div class="item">
+                <div class="grow"><strong>${esc(v.name)}</strong><div class="hint">${esc((v.roles || []).join('、')) || '尚無崗位'}${v.learning ? `，學習中：${esc(v.learning)}` : ''}</div></div>
+                ${isManagerMode ? `<button class="btn small danger" onclick="deleteVolunteer('${esc(v.id)}')">移除</button>` : ''}
+            </div>`).join('');
         }
 
-        function copyToClipboardTable() {
-            let txt = "日期場次\t燈光\tVJ\tPPR\t舞監\n";
-            weekendDates.forEach(w => {
-                getWeekSessions(w).forEach(item => {
-                    const rKey = `${item.keyDate}_${item.s.key}`, rosterData = rosters[rKey] || {};
-                    txt += `${item.displayDate} ${item.s.name}\t` + ROLES.map(r => volunteers.find(v => v.id === rosterData[r])?.name || '-').join('\t') + "\n";
-                });
+        // ----- 分頁、管理者登入、提示 -----
+        function switchTab(tab) {
+            ['schedule', 'unavail', 'admin', 'rules', 'manager', 'profile'].forEach(t => {
+                $(`tab-${t}`).hidden = t !== tab;
+                if (t === tab) $(`nav-${t}`).setAttribute('aria-current', 'page'); else $(`nav-${t}`).removeAttribute('aria-current');
             });
-            navigator.clipboard.writeText(txt).then(() => showToast("已複製表格！"));
+            window.scrollTo(0, 0);
         }
+        function setManagerMode(on) {
+            isManagerMode = on;
+            $('role-mode-btn').textContent = on ? '登出管理' : '管理者登入';
+            ['manager-control-box', 'nav-manager', 'nav-profile'].forEach(id => $(id).hidden = !on);
+            refreshUI();
+            switchTab(on ? 'manager' : 'schedule');
+        }
+        function toggleManagerModePrompt() {
+            if (isManagerMode) { setManagerMode(false); return; }
+            $('manager-password-input').value = '';
+            $('password-error').hidden = true;
+            $('password-modal').hidden = false;
+            $('manager-password-input').focus();
+        }
+        function verifyManagerPassword() {
+            if ($('manager-password-input').value !== managerPassword) { $('password-error').hidden = false; return; }
+            closePasswordModal();
+            setManagerMode(true);
+            showToast("已進入管理模式");
+        }
+        function closePasswordModal() { $('password-modal').hidden = true; }
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') closePasswordModal(); });
 
         function showToast(msg) {
-            const toast = document.getElementById('toast');
-            document.getElementById('toast-message').textContent = msg;
-            toast.classList.remove('opacity-0', 'pointer-events-none');
-            setTimeout(() => toast.classList.add('opacity-0', 'pointer-events-none'), 2000);
+            $('toast-message').textContent = msg;
+            $('toast').classList.add('show');
+            clearTimeout(showToast.t);
+            showToast.t = setTimeout(() => $('toast').classList.remove('show'), 2200);
         }
 
         window.onload = function() {
