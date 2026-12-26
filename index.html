@@ -167,21 +167,19 @@
         .team select { flex: 1 1 100%; min-height: 36px; font-size: 14px; }
 
         /* 首頁：用同工名字砌成的家 */
-        .hero { display: grid; gap: 40px; padding: 16px 0 8px; }
-        .script { display: block; width: 100%; max-width: 460px; height: auto; margin-left: -3px; animation: write 1.8s cubic-bezier(.45, .1, .5, 1) both; }
+        .hero { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 8px 0; }
+        .script { display: block; width: 100%; max-width: min(78vw, 360px); height: auto; animation: write 1.8s cubic-bezier(.45, .1, .5, 1) both; }
         @keyframes write { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
-        .hero h2 { white-space: normal; font-size: clamp(19px, 5.2vw, 23px); line-height: 1.7; font-weight: 400; letter-spacing: .08em; color: var(--cream); margin-top: 22px; }
-        .hero h2 span { display: inline-block; }
-        .who-label { display: block; margin: 34px 0 10px; font-size: 14px; letter-spacing: .06em; color: var(--muted); }
-        #home-user-select { appearance: none; width: 100%; max-width: 380px; min-height: 52px; font-size: 17px; font-weight: 500; padding: 8px 44px 8px 16px; border-color: #4a4238; background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' fill='none' stroke='%23f2b64c' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.500 1.500L7 7l5.500-5.500'/%3E%3C/svg%3E") no-repeat right 16px center; }
+        .hero h2 { white-space: normal; font-size: clamp(15px, 4.4vw, 19px); line-height: 1.6; font-weight: 400; letter-spacing: .1em; text-indent: .1em; color: var(--cream); margin-top: 14px; }
+        #home-user-select { appearance: none; width: 100%; max-width: 360px; min-height: 52px; margin-top: 26px; font-size: 17px; font-weight: 500; padding: 8px 44px; text-align: center; text-align-last: center; border-color: #4a4238; background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' fill='none' stroke='%23f2b64c' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.500 1.500L7 7l5.500-5.500'/%3E%3C/svg%3E") no-repeat right 16px center; }
         #home-user-select:hover, #home-user-select.set { border-color: var(--me); }
         #home-user-select option { background: var(--raised); }
-        .mission-text { color: var(--muted); font-size: 14px; }
-        .mission-text p { margin-top: 22px; }
+        .mission-text { color: var(--muted); font-size: 14px; min-height: 150px; }
+        .mission-text p { margin-top: 18px; }
         .mission-text strong { display: block; font-size: 19px; font-weight: 600; line-height: 1.5; letter-spacing: .02em; color: var(--me); margin: 3px 0; }
-        .mission-text .row { margin-top: 18px; gap: 10px; }
+        .mission-text .row { margin-top: 14px; gap: 10px; justify-content: center; }
         .mission-text .btn:not(.main) { color: var(--ink); background: none; }
-        .house { display: block; width: 100%; max-width: 440px; margin: 0 auto; padding: 0; background: none; border: 0; border-radius: var(--r); }
+        .house { display: block; width: 100%; max-width: min(76vw, 360px); margin: 24px 0 0; padding: 0; background: none; border: 0; border-radius: var(--r); }
         .house svg { display: block; width: 100%; height: auto; overflow: visible; }
         .house rect { fill: #262b34; transition: fill .4s; }
         .house rect.t1 { fill: #2b313b; }
@@ -191,7 +189,7 @@
         .house rect.warm.t2 { fill: #d9a452; }
         .house rect.lit { fill: #ffe3ad; }
         .house rect.self { fill: #ffc862; filter: drop-shadow(0 0 6px rgba(255, 200, 98, .7)); }
-        .house text { font-size: 16px; font-weight: 400; fill: var(--cream); letter-spacing: 5px; }
+        .house text { font-size: 17px; font-weight: 400; fill: var(--cream); letter-spacing: 5px; }
 
         /* 對話框與提示 */
         .scrim { position: fixed; inset: 0; z-index: 50; background: rgba(5, 7, 10, .7); display: flex; align-items: center; justify-content: center; padding: 16px; }
@@ -226,7 +224,8 @@
             .chip .names em { font-style: normal; color: var(--muted); }
             .chip .short { display: none; }
             .two { grid-template-columns: 1fr 1fr; align-items: start; }
-            .hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 72px; align-items: start; padding: 48px 0 24px; max-width: 1080px; margin: 0 auto; }
+            .hero { min-height: calc(100vh - 150px); justify-content: center; }
+            .house { margin-top: 30px; }
         }
         @media (max-width: 899px) { .chips { display: contents; } }
         @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
@@ -257,15 +256,11 @@
         <!-- 首頁 -->
         <section id="tab-home">
             <div class="hero">
-                <div>
-                    <img class="script" src="welcome-home.svg" width="1442" height="516" alt="Welcome Home">
-                    <h2><span>每一場聚會，</span><span>都是我們一起蓋的家</span></h2>
-                    <label class="who-label" for="home-user-select">我是誰？</label>
-                    <select id="home-user-select" onchange="switchCurrentUser(this.value); if (this.value) lightHouse()"></select>
-                    <div id="home-mission" class="mission-text" aria-live="polite"></div>
-                </div>
+                <img class="script" src="welcome-home.svg" width="1442" height="516" alt="Welcome Home">
+                <h2>每一場聚會，都是我們一起蓋的家</h2>
                 <button type="button" id="home-house" class="house" onclick="lightHouse()" aria-label="每位都很重要，點一下點亮這個家"></button>
-            </div>
+                <select id="home-user-select" aria-label="我是誰" onchange="switchCurrentUser(this.value); if (this.value) lightHouse()"></select>
+                <div id="home-mission" class="mission-text" aria-live="polite"></div>
             </div>
         </section>
 
@@ -773,7 +768,7 @@
             const curr = getActiveUser();
             const opts = volunteers.map(v => `<option value="${esc(v.id)}" ${curr && v.id === curr.id ? 'selected' : ''}>${esc(v.name)}</option>`).join('');
             $('top-user-select').innerHTML = `<option value="">請選擇自己的名字</option>` + opts;
-            $('home-user-select').innerHTML = $('top-user-select').innerHTML;
+            $('home-user-select').innerHTML = `<option value="">我是誰？選自己的名字</option>` + opts;
             $('top-user-select').className = $('home-user-select').className = curr ? 'set' : '';
             $('profile-user-select').innerHTML = `<option value="">請選擇義工</option>` + opts;
         }
@@ -796,8 +791,8 @@
             const today = startOfToday();
             const mine = curr ? getAllSessionsList().filter(x => x.date >= today).map(x => ({ x, roles: rosterOf(x.rKey).filter(p => p.self).map(p => p.role) })).filter(m => m.roles.length) : [];
             $('home-mission').innerHTML = !curr ? '' : `<p>${mine.length
-                ? `${esc(curr.name)}，你的下一個任務<strong>${esc(mine[0].x.label)}　${mine[0].roles.join('、')}</strong>${mine.length > 1 ? `之後還有 ${mine.length - 1} 場` : ''}`
-                : `${esc(curr.name)}，歡迎回家！目前還沒有排到你的任務。`}</p>
+                ? `你的下一個任務<strong>${esc(mine[0].x.label)}　${mine[0].roles.join('、')}</strong>${mine.length > 1 ? `之後還有 ${mine.length - 1} 場` : ''}`
+                : '歡迎回家！目前還沒有排到你的任務。'}</p>
                 <div class="row"><button class="btn main" onclick="switchTab('schedule')">看輪值表</button><button class="btn" onclick="switchTab('unavail')">登記請假</button></div>`;
         }
 
