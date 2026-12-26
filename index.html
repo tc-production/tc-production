@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#14171c">
     <title>聚管組服事輪值</title>
+    <meta name="robots" content="noindex, nofollow">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2314171c'/%3E%3Cpath d='M4 15L16 6l12 9z' fill='none' stroke='%23fef7e5' stroke-width='1.8' stroke-linejoin='round'/%3E%3Cpath d='M7 17.500h8v3.500H7zM17 17.500h8v3.500h-8zM7 22.500h4v3.500H7zM21 22.500h4v3.500h-4z' fill='%233a414d'/%3E%3Cpath d='M12.500 22.500h7v3.500h-7z' fill='%23ffc862'/%3E%3C/svg%3E">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
@@ -102,7 +104,8 @@
         .chip .mine { font-weight: 700; color: var(--me); }
         .chip.me { background: var(--me-bg); border-color: var(--me); }
         .chip .warn { color: var(--bad); font-weight: 600; }
-        .day.past > *, .card.past { opacity: .55; }
+        .day.past > *, .card.past { opacity: .8; }
+        .day.past .chip { background: var(--surface); }
         @media (max-width: 359px) { .chip { padding: 3px; font-size: 12px; } }
         .only-mine .chip:not(.me) { opacity: .3; }
         .key { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
@@ -328,14 +331,14 @@
                     <select id="unavail-month-filter" onchange="renderUnavailDatesTab()" aria-label="篩選月份"></select>
                 </div>
                 <p id="unavail-scope" class="hint"></p>
-                <div id="unavail-weeks-list" class="list"></div>
+                <div id="unavail-weeks-list" class="list" tabindex="0" role="region" aria-label="請假場次"></div>
                 <button id="unavail-more" class="btn" onclick="toggleUnavailAll()" hidden></button>
                 <button class="btn main" onclick="saveUnavailDates()">儲存請假設定</button>
                 <button class="btn" onclick="restoreFromLocalStorage()" style="white-space:normal">之前登記的請假不見了？從這台裝置救回</button>
             </div>
             <div class="panel stack">
                 <h2>全員請假總覽</h2>
-                <div id="unavail-summary-list" class="list"></div>
+                <div id="unavail-summary-list" class="list" tabindex="0" role="region" aria-label="全員請假總覽"></div>
             </div>
         </section>
 
@@ -347,7 +350,7 @@
                 <button class="btn" onclick="copyToClipboardTable()">複製表格</button>
                 <button class="btn" onclick="exportCSV()">下載 CSV</button>
             </div>
-            <div class="scroll"><table><thead id="master-roster-head"></thead><tbody id="master-roster-tbody"></tbody></table></div>
+            <div class="scroll" tabindex="0" role="region" aria-label="排班總表"><table><thead id="master-roster-head"></thead><tbody id="master-roster-tbody"></tbody></table></div>
         </section>
 
         <!-- 同工名單 -->
@@ -458,14 +461,7 @@
 
         const isExtra = sKey => sKey.startsWith('Thu') || SESSIONS.some(s => s.key === sKey && s.title); // 禱告會、領袖月會、特會是額外的服事，不分固定場次
         let isManagerMode = false, managerToken = null, activeUserId = ""; // 管理者身分由雲端驗證，網頁不保存密碼
-        let volunteers = [
-            { id: 'v1', name: '子祈', contact: '', roles: ['燈光', 'VJ'], learning: '', unavail: [] },
-            { id: 'v2', name: 'Joshua', contact: '', roles: ['PPR', '舞監'], learning: '', unavail: [] },
-            { id: 'v3', name: '宥安', contact: '', roles: ['燈光'], learning: '', unavail: [] },
-            { id: 'v4', name: '凱欣', contact: '', roles: ['VJ'], learning: '', unavail: [] },
-            { id: 'v5', name: '捷飛', contact: '', roles: ['PPR'], learning: '', unavail: [] },
-            { id: 'v6', name: '紀宏', contact: '', roles: ['舞監'], learning: '', unavail: [] }
-        ];
+        let volunteers = []; // 只顯示雲端或這台裝置上次的資料，不放預設名單
         let teams = {}; // 固定場次名單：{ 場次key: { 崗位: [{ id, intern, mark }] } }
         let rosters = {}, weekendDates = [], scheduleFilter = 'all';
 
