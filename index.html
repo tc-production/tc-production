@@ -171,15 +171,17 @@
         .script { display: block; width: 100%; max-width: min(78vw, 360px); height: auto; animation: write 1.8s cubic-bezier(.45, .1, .5, 1) both; }
         @keyframes write { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
         .hero h2 { white-space: normal; font-size: clamp(15px, 4.4vw, 19px); line-height: 1.6; font-weight: 400; letter-spacing: .1em; text-indent: .1em; color: var(--cream); margin-top: 14px; }
-        #home-user-select { appearance: none; width: 100%; max-width: 360px; min-height: 52px; margin-top: 26px; font-size: 17px; font-weight: 500; padding: 8px 44px; text-align: center; text-align-last: center; border-color: #4a4238; background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' fill='none' stroke='%23f2b64c' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.500 1.500L7 7l5.500-5.500'/%3E%3C/svg%3E") no-repeat right 16px center; }
+        .sub { margin-top: 4px; font-size: clamp(13px, 3.7vw, 15px); letter-spacing: .1em; text-indent: .1em; color: #b9b4a8; }
+        #home-user-select { appearance: none; width: 100%; max-width: 360px; min-height: 52px; margin-top: 20px; font-size: 17px; font-weight: 500; padding: 8px 44px; text-align: center; text-align-last: center; border-color: #4a4238; background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' fill='none' stroke='%23f2b64c' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.500 1.500L7 7l5.500-5.500'/%3E%3C/svg%3E") no-repeat right 16px center; }
         #home-user-select:hover, #home-user-select.set { border-color: var(--me); }
         #home-user-select option { background: var(--raised); }
-        .mission-text { color: var(--muted); font-size: 14px; min-height: 150px; }
+        .mission-text { color: var(--muted); font-size: 14px; min-height: 180px; }
         .mission-text p { margin-top: 18px; }
+        .mission-text b { display: block; margin-bottom: 8px; font-size: 16px; font-weight: 500; letter-spacing: .04em; color: var(--cream); }
         .mission-text strong { display: block; font-size: 19px; font-weight: 600; line-height: 1.5; letter-spacing: .02em; color: var(--me); margin: 3px 0; }
         .mission-text .row { margin-top: 14px; gap: 10px; justify-content: center; }
         .mission-text .btn:not(.main) { color: var(--ink); background: none; }
-        .house { display: block; width: 100%; max-width: min(76vw, 360px); margin: 24px 0 0; padding: 0; background: none; border: 0; border-radius: var(--r); }
+        .house { display: block; width: 100%; max-width: min(76vw, 360px); margin: 18px 0 0; padding: 0; background: none; border: 0; border-radius: var(--r); }
         .house svg { display: block; width: 100%; height: auto; overflow: visible; }
         .house rect { fill: #262b34; transition: fill .4s; }
         .house rect.t1 { fill: #2b313b; }
@@ -189,7 +191,7 @@
         .house rect.warm.t2 { fill: #d9a452; }
         .house rect.lit { fill: #ffe3ad; }
         .house rect.self { fill: #ffc862; filter: drop-shadow(0 0 6px rgba(255, 200, 98, .7)); }
-        .house text { font-size: 17px; font-weight: 400; fill: var(--cream); letter-spacing: 5px; }
+        .house text { font-size: 16px; font-weight: 400; fill: var(--cream); letter-spacing: 3px; }
 
         /* 對話框與提示 */
         .scrim { position: fixed; inset: 0; z-index: 50; background: rgba(5, 7, 10, .7); display: flex; align-items: center; justify-content: center; padding: 16px; }
@@ -258,7 +260,8 @@
             <div class="hero">
                 <img class="script" src="welcome-home.svg" width="1442" height="516" alt="Welcome Home">
                 <h2>教會，我們一起建造的家</h2>
-                <button type="button" id="home-house" class="house" onclick="lightHouse()" aria-label="每位都很重要，點一下點亮這個家"></button>
+                <p class="sub">守好每個細節，讓人安心回家</p>
+                <button type="button" id="home-house" class="house" onclick="lightHouse()" aria-label="每位都是重要的關鍵，少一塊都不行。點一下點亮這個家"></button>
                 <select id="home-user-select" aria-label="我是誰" onchange="switchCurrentUser(this.value); if (this.value) lightHouse()"></select>
                 <div id="home-mission" class="mission-text" aria-live="polite"></div>
             </div>
@@ -790,9 +793,9 @@
 
             const today = startOfToday();
             const mine = curr ? getAllSessionsList().filter(x => x.date >= today).map(x => ({ x, roles: rosterOf(x.rKey).filter(p => p.self).map(p => p.role) })).filter(m => m.roles.length) : [];
-            $('home-mission').innerHTML = !curr ? '' : `<p>${mine.length
+            $('home-mission').innerHTML = !curr ? '' : `<p><b>${esc(curr.name)}，歡迎回家</b>${mine.length
                 ? `你的下一個任務<strong>${esc(mine[0].x.label)}　${mine[0].roles.join('、')}</strong>${mine.length > 1 ? `之後還有 ${mine.length - 1} 場` : ''}`
-                : '歡迎回家！目前還沒有排到你的任務。'}</p>
+                : '目前還沒有排到你的任務'}</p>
                 <div class="row"><button class="btn main" onclick="switchTab('schedule')">看輪值表</button><button class="btn" onclick="switchTab('unavail')">登記請假</button></div>`;
         }
 
@@ -810,7 +813,7 @@
             }
             $('home-house').innerHTML = `<svg viewBox="0 0 480 376" aria-hidden="true">
                 <path d="M8 156L240 18L472 156Z" fill="#1c2027" stroke="#fef7e5" stroke-width="1.500" stroke-linejoin="round"/>
-                <text x="242.500" y="126" text-anchor="middle">每位都很重要</text>${bricks}
+                <text x="241.500" y="108" text-anchor="middle">每位都是重要的關鍵</text><text x="241.500" y="134" text-anchor="middle">少一塊都不行</text>${bricks}
                 <path d="M8 ${TOP + ROWS * H + 4}H472" stroke="#fef7e5" stroke-opacity=".35"/></svg>`;
         }
         let houseTimers = [];
