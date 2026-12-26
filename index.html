@@ -448,7 +448,7 @@
         const ROLES = ['主舞監', '舞監', 'VJ', 'PPR', '燈光'];
         const SESSIONS = [
             { key: 'Thu_1930', name: '週四 19:30', day: 'Thu', masterLabel: 'Thu' },
-            { key: 'Fri_SP', name: '週五 時間待定', day: 'Fri', masterLabel: 'Fri 小組特會', title: '小組特會', dates: ['2027/4/30'] },
+            { key: 'Fri_SP', name: '週五 整天', day: 'Fri', masterLabel: 'Fri 小組特會', title: '小組特會', dates: ['2027/4/30'] },
             { key: 'Sat_1000', name: '週六 10:00', day: 'Sat', masterLabel: 'Sat 領袖月會', title: '領袖月會', dates: ['2027/1/9', '2027/5/15', '2027/7/17', '2027/9/11', '2027/11/6'] }, // 只有這幾天
             { key: 'Sat_1900', name: '週六 19:00', day: 'Sat', masterLabel: 'Sat' },
             { key: 'Sun_0930', name: '週日 09:30', day: 'Sun', masterLabel: 'Sun 上午' },
@@ -895,7 +895,7 @@
         function chipHtml(x) {
             const r = rosterOf(x.rKey), mine = r.filter(p => p.self), leave = r.filter(p => p.leave).length, ev = eventsOf(x.rKey);
             return `<div class="chip ${mine.length ? 'me' : ''}">
-                <div class="t"><span>${x.s.name.slice(-5)}</span><i>${r.filter(p => p.v).length}/${ROLES.length}</i></div>
+                <div class="t"><span>${x.s.name.split(' ')[1]}</span><i>${r.filter(p => p.v).length}/${ROLES.length}</i></div>
                 ${ev.length ? `<div class="evt ${ev.some(isStop) ? 'stop' : ''}">${ev.map(esc).join('、')}</div>` : ''}
                 ${mine.length ? `<div class="mine short">${mine.map(p => p.role).join('、')}</div>` : ''}
                 ${leave ? `<div class="warn short">請假 ${leave}</div>` : ''}
