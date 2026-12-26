@@ -391,7 +391,7 @@
                 <label class="field">目前學習／培訓項目<input type="text" id="profile-learning"></label>
                 <div><p class="hint" style="margin-bottom:6px">已勝任崗位（可複選）</p><div id="profile-roles" class="checks"></div></div>
                 <div class="checks"><label><input type="checkbox" id="profile-staff">全職同工</label><label><input type="checkbox" id="profile-flex">可跨場支援</label></div>
-                <div><p class="hint" style="margin-bottom:6px">可服事場次（沒勾的場次不會自動排，要先聯絡再手動安排）</p><div id="profile-avail" class="checks"></div></div>
+                <div><p class="hint" style="margin-bottom:6px">可服事場次（預設是自己的場次、禱告會、領袖月會和特會。沒勾的不會自動排，要先聯絡再手動安排）</p><div id="profile-avail" class="checks"></div></div>
                 <div class="row"><span id="pin-status" class="hint grow"></span><button id="pin-reset-btn" class="btn small" onclick="resetPin()">重設密碼</button></div>
                 <div class="row"><button class="btn main grow" onclick="saveProfile()">更新資料</button><button class="btn" onclick="addNewVolunteerPrompt()">新增義工</button></div>
                 <button class="btn" onclick="restoreFromLocalStorage()">救回這台裝置的舊請假紀錄</button>
@@ -449,7 +449,7 @@
         const ROLES = ['主舞監', '舞監', 'VJ', 'PPR', '燈光'];
         const SESSIONS = [
             { key: 'Thu_1930', name: '週四 19:30', day: 'Thu', masterLabel: 'Thu' },
-            { key: 'Fri_SP', name: '週五 整天', day: 'Fri', masterLabel: 'Fri 小組特會', title: '小組特會', dates: ['2027/4/30'] },
+            { key: 'Fri_SP', name: '週五 整天', day: 'Fri', masterLabel: 'Fri 小組特會', title: '小組特會', manual: true, dates: ['2027/4/30'] },
             { key: 'Sat_1000', name: '週六 10:00', day: 'Sat', masterLabel: 'Sat 領袖月會', title: '領袖月會', dates: ['2027/1/9', '2027/5/15', '2027/7/17', '2027/9/11', '2027/11/6'] }, // 只有這幾天
             { key: 'Sat_1900', name: '週六 19:00', day: 'Sat', masterLabel: 'Sat' },
             { key: 'Sun_0930', name: '週日 09:30', day: 'Sun', masterLabel: 'Sun 上午' },
@@ -755,8 +755,16 @@
         // ===== 查詢 =====
         const volById = id => id ? volunteers.find(v => v.id === id) : undefined;
         const nameHtml = v => esc(v.name) + (v.staff ? '<span class="ft">全職</span>' : ''); // 全職同工加上標記
-        // 可服事場次：v.avail 有設定時，只有列出的場次會自動排到他；其他場次要先聯絡，再手動安排。沒設定代表不限制
-        const canAuto = (v, sKey) => !v.avail || v.avail.includes(sKey);
+        // 可服事場次：預設是自己固定的場次，加上週四禱告會、領袖月會、特會；全職同工和沒有固定場次的人不限制。
+        // 管理者可以在義工設定個別調整（存在 v.avail）。自動排班只排這裡面的場次。
+        const homeKeys = (v, t = teams) => SESSIONS.filter(s => !isExtra(s.key) && Object.values(t[s.key] || {}).some(l => l.some(p => p.id === v.id))).map(s => s.key);
+        function availOf(v, t = teams) {
+            if (v.avail) return v.avail;
+            const home = v.staff ? [] : homeKeys(v, t);
+            return SESSIONS.filter(s => !home.length || isExtra(s.key) || home.includes(s.key)).map(s => s.key);
+        }
+        const canAuto = (v, sKey, t = teams) => availOf(v, t).includes(sKey);
+        const askFirst = (v, sKey) => v.avail ? !v.avail.includes(sKey) : !v.flex && !canAuto(v, sKey); // 手動排班時提醒先聯絡
         const sessionName = s => s.title || (s.key === 'Thu_1930' ? '週四禱告會' : s.name);
         const onLeave = (v, rKey) => !!v && (v.unavail || []).includes(rKey);
         const eventsOf = rKey => (window.SESSION_EVENTS || {})[rKey] || []; // 特別環節，資料在 events.js
@@ -1092,7 +1100,7 @@
                 <div class="card-h"><b>${x.label}</b></div>
                 ${eventsHtml(x.rKey)}
                 ${rosterOf(x.rKey).map(p => {
-                    const opt = v => `<option value="${esc(v.id)}" ${p.v && p.v.id === v.id ? 'selected' : ''}>${esc(v.name)}${v.staff ? '・全職' : ''}${onLeave(v, x.rKey) ? '（請假）' : !canAuto(v, x.s.key) ? '（需先聯絡）' : servedNear(served, v.id, w) ? '（兩週內已排）' : ''}</option>`;
+                    const opt = v => `<option value="${esc(v.id)}" ${p.v && p.v.id === v.id ? 'selected' : ''}>${esc(v.name)}${v.staff ? '・全職' : ''}${onLeave(v, x.rKey) ? '（請假）' : askFirst(v, x.s.key) ? '（需先聯絡）' : servedNear(served, v.id, w) ? '（兩週內已排）' : ''}</option>`;
                     const team = teamOf(teams, x.s.key, p.role), inTeam = volunteers.filter(v => team.some(t => t.id === v.id && !t.intern)), interns = volunteers.filter(v => team.some(t => t.id === v.id && t.intern));
                     const capable = volunteers.filter(v => (v.roles || []).includes(p.role) && !team.some(t => t.id === v.id));
                     const isFlex = v => v.flex && !isExtra(x.s.key) && p.role !== '主舞監'; // 禱告會、領袖月會與主舞監本來就不分場次
@@ -1144,14 +1152,14 @@
 
         // 自動排班規則：
         // 1. 只補空的崗位，已排好的不動。 2. 同一人兩週最多一次（因此同一場也只會有一個崗位）。
-        // 3. 避開請假、依固定場次，只排每個人設定的可服事場次。 4. 全職同工只在缺人時支援。 5. 先排週末聚會，再用剩下的人排禱告會、領袖月會與特會。
+        // 3. 避開請假；義工只排自己固定的場次、週四禱告會和領袖月會。小組特會不自動排。 4. 全職同工只在缺人時支援。 5. 先排週末聚會，再用剩下的人排禱告會、領袖月會與特會。
         // 6. 真的沒有人就留空。會試排多次，選空缺最少的一版。
         function planRosters(state, sessions, tries = 150) {
             const able = {}, byId = Object.fromEntries(state.volunteers.map(v => [v.id, v]));
-            const ableFor = (sKey, role) => able[sKey + role] = able[sKey + role] || [...new Set([...autoCandidates(state, sKey, role), ...state.volunteers.filter(v => v.staff && (v.roles || []).includes(role))])].filter(v => canAuto(v, sKey));
+            const ableFor = (sKey, role) => able[sKey + role] = able[sKey + role] || [...new Set([...autoCandidates(state, sKey, role), ...state.volunteers.filter(v => v.staff && (v.roles || []).includes(role))])].filter(v => canAuto(v, sKey, state.teams || {}));
             const base = servedWeeks(state.rosters), baseCount = {};
             Object.values(state.rosters).forEach(slot => Object.values(slot || {}).forEach(id => baseCount[id] = (baseCount[id] || 0) + 1));
-            const open = sessions.filter(x => !NO_MEETING.includes(x.rKey)).flatMap(x => ROLES.filter(role => !(state.rosters[x.rKey] || {})[role]).map(role => ({ rKey: x.rKey, sKey: x.s.key, role, w: weekNo(x.date) })));
+            const open = sessions.filter(x => !NO_MEETING.includes(x.rKey) && !x.s.manual).flatMap(x => ROLES.filter(role => !(state.rosters[x.rKey] || {})[role]).map(role => ({ rKey: x.rKey, sKey: x.s.key, role, w: weekNo(x.date) })));
             const groups = thu => {
                 const g = {};
                 open.filter(o => isExtra(o.sKey) === thu).forEach(o => (g[o.w] = g[o.w] || []).push(o));
@@ -1195,7 +1203,7 @@
             return best;
         }
         function autoGenerateRoster() {
-            if (!confirm(`要自動排「${rangeLabel()}」嗎？\n\n・只補空的崗位，已排好的不會改\n・同一人兩週最多排一次，同一場只排一個崗位\n・避開請假，全職同工只在缺人時支援\n・沒有人可排的會留空，再由你手動調整`)) return;
+            if (!confirm(`要自動排「${rangeLabel()}」嗎？\n\n・只補空的崗位，已排好的不會改\n・同一人兩週最多排一次，同一場只排一個崗位\n・義工只排自己的場次、週四禱告會和領袖月會（小組特會不自動排）\n・避開請假，全職同工只在缺人時支援\n・沒有人可排的會留空，再由你手動調整`)) return;
             const sessions = autoRange();
             let result = null;
             saveChange(state => {
@@ -1258,7 +1266,7 @@
                 u.roles = roles;
                 if (staff) u.staff = true; else delete u.staff;
                 if (flex) u.flex = true; else delete u.flex;
-                if (avail.length < SESSIONS.length) u.avail = avail; else delete u.avail; // 全勾就是不限制
+                delete u.avail; if (availOf(u, state.teams || {}).join() !== avail.join()) u.avail = avail; // 和預設一樣就不另外記
             }, "資料已儲存");
         }
         function addNewVolunteerPrompt() {
