@@ -793,7 +793,7 @@
 
             const today = startOfToday();
             const mine = curr ? getAllSessionsList().filter(x => x.date >= today).map(x => ({ x, roles: rosterOf(x.rKey).filter(p => p.self).map(p => p.role) })).filter(m => m.roles.length) : [];
-            $('home-mission').innerHTML = !curr ? '' : `<p><b>${esc(curr.name)}，歡迎回家</b>${mine.length
+            $('home-mission').innerHTML = !curr ? '' : `<p><b>${esc(curr.name)}，我們一起建造這個家</b>${mine.length
                 ? `你的下一個任務<strong>${esc(mine[0].x.label)}　${mine[0].roles.join('、')}</strong>${mine.length > 1 ? `之後還有 ${mine.length - 1} 場` : ''}`
                 : '目前還沒有排到你的任務'}</p>
                 <div class="row"><button class="btn main" onclick="switchTab('schedule')">看輪值表</button><button class="btn" onclick="switchTab('unavail')">登記請假</button></div>`;
