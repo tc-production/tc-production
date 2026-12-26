@@ -172,7 +172,6 @@
         @keyframes write { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
         .hero h2 { white-space: normal; font-size: clamp(26px, 6.8vw, 38px); line-height: 1.35; font-weight: 700; color: var(--cream); margin-top: 20px; text-wrap: balance; }
         .hero h2 span { display: inline-block; }
-        .lead { margin-top: 14px; font-size: 16px; line-height: 1.85; color: #d3cec4; max-width: 34em; }
         .who-label { display: block; margin: 26px 0 8px; font-size: 17px; font-weight: 700; color: var(--cream); }
         #home-user-select { width: 100%; max-width: 420px; min-height: 54px; font-size: 18px; font-weight: 600; padding: 8px 14px; border-color: var(--me); }
         .mission-text { color: var(--muted); }
@@ -180,21 +179,14 @@
         .mission-text strong { display: block; font-size: 21px; line-height: 1.4; color: var(--me); margin: 2px 0; }
         .mission-text .row { margin-top: 14px; }
         .mission-text .btn:not(.main) { color: var(--ink); }
-        .house { width: 100%; max-width: 520px; margin: 0 auto; }
-        .course { display: flex; gap: 4px; margin-bottom: 4px; justify-content: center; }
-        .brick { min-width: 0; height: 40px; display: flex; align-items: center; justify-content: center; border: 0; padding: 0; border-radius: 3px; background: #543a26; color: var(--cream); font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; }
-        .brick:hover { filter: brightness(1.25); }
-        .roof .brick { flex: 0 0 calc((100% - 20px) / 6); background: #7a4a28; }
-        .walls { width: 86%; margin: 0 auto; }
-        .walls .brick { flex: 1 1 0; }
-        .walls .course:nth-child(even) .brick:nth-child(odd), .side .course:nth-child(odd) .brick:nth-child(even) { background: #624429; }
-        .brick.self { background: var(--me) !important; color: var(--me-ink); font-weight: 700; box-shadow: 0 0 22px rgba(242, 182, 76, .55); }
-        .ground { display: grid; grid-template-columns: 1fr 24% 1fr; gap: 4px; align-items: end; }
-        .ground .course:last-child { margin-bottom: 0; }
-        .door { align-self: stretch; margin-top: 2px; border-radius: 3px 3px 0 0; background: linear-gradient(#ffd98c, var(--me)); }
-        .spill { height: 46px; background: linear-gradient(rgba(242, 182, 76, .5), rgba(242, 182, 76, 0)); clip-path: polygon(38% 0, 62% 0, 82% 100%, 18% 100%); }
-        .house-note { text-align: center; color: var(--muted); font-size: 14px; }
-        .org { padding: 20px 0 12px; font-size: 14px; color: var(--muted); text-align: center; }
+        .house { display: block; width: 100%; max-width: 520px; margin: 0 auto; padding: 0; background: none; border: 0; border-radius: var(--r); }
+        .house svg { display: block; width: 100%; height: auto; overflow: visible; }
+        .house rect { fill: #5a3d27; transition: fill .3s; }
+        .house rect.dim { fill: #6d4a2d; }
+        .house rect.warm { fill: #b9803a; }
+        .house rect.lit { fill: #ffd98c; }
+        .house rect.self { fill: var(--me); filter: drop-shadow(0 0 9px rgba(242, 182, 76, .8)); }
+        .house text { font-size: 38px; font-weight: 700; fill: var(--cream); letter-spacing: 2px; }
 
         /* 對話框與提示 */
         .scrim { position: fixed; inset: 0; z-index: 50; background: rgba(5, 7, 10, .7); display: flex; align-items: center; justify-content: center; padding: 16px; }
@@ -229,8 +221,7 @@
             .chip .names em { font-style: normal; color: var(--muted); }
             .chip .short { display: none; }
             .two { grid-template-columns: 1fr 1fr; align-items: start; }
-            .hero { grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); gap: 56px; align-items: center; padding: 20px 0 24px; }
-            .brick { height: 44px; font-size: 15px; }
+            .hero { grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); gap: 56px; align-items: start; padding: 28px 0 24px; }
         }
         @media (max-width: 899px) { .chips { display: contents; } }
         @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
@@ -264,17 +255,13 @@
                 <div>
                     <img class="script" src="welcome-home.svg" width="1442" height="516" alt="Welcome Home">
                     <h2><span>每一場聚會，</span><span>都是我們一起蓋的家</span></h2>
-                    <p class="lead">一起服事，一起建造，讓新朋友愛上聚會。</p>
                     <label class="who-label" for="home-user-select">我是誰？</label>
-                    <select id="home-user-select" onchange="switchCurrentUser(this.value)"></select>
+                    <select id="home-user-select" onchange="switchCurrentUser(this.value); if (this.value) lightHouse()"></select>
                     <div id="home-mission" class="mission-text" aria-live="polite"></div>
                 </div>
-                <div>
-                    <div id="home-house" class="house" role="group" aria-label="點自己的名字"></div>
-                    <p id="home-count" class="house-note"></p>
-                </div>
+                <button type="button" id="home-house" class="house" onclick="lightHouse()" aria-label="每位都很重要，點一下點亮這個家"></button>
             </div>
-            <p class="org">聚會部製作部，聚會管理特工隊</p>
+            </div>
         </section>
 
         <div class="me-bar" id="top-me-bar" hidden>
@@ -795,22 +782,11 @@
         // ----- 首頁 -----
         function renderHome() {
             const curr = getActiveUser();
-            const brick = v => `<button type="button" class="brick ${curr && v.id === curr.id ? 'self' : ''}" aria-pressed="${!!(curr && v.id === curr.id)}" data-id="${esc(v.id)}" onclick="pickBrick(this.dataset.id)">${esc(v.name)}</button>`;
-            const course = list => `<div class="course">${list.map(brick).join('')}</div>`;
-            // 屋頂每層多一塊磚，最底兩層中間留門，其餘平均砌成牆；加減同工時會自動重砌
-            const left = volunteers.slice();
-            let roof = '', walls = '';
-            for (let n = 1; n <= 6 && left.length; n++) roof += course(left.splice(0, n));
-            const base = left.splice(Math.max(0, left.length - 8));
-            for (let rows = Math.ceil(left.length / 5); rows > 0; rows--) walls += course(left.splice(0, Math.ceil(left.length / rows)));
-            const half = Math.ceil(base.length / 2), side = list => {
-                const top = Math.ceil(list.length / 2);
-                return `<div class="side">${course(list.slice(0, top))}${list.length > top ? course(list.slice(top)) : ''}</div>`;
-            };
-            $('home-house').innerHTML = `<div class="roof">${roof}</div>` + (base.length ? `<div class="walls">${walls}
-                <div class="ground">${side(base.slice(0, half))}<div class="door" aria-hidden="true"></div>${side(base.slice(half))}</div>
-                <div class="spill" aria-hidden="true"></div></div>` : '');
-            $('home-count').textContent = `${volunteers.length} 位 Agent，每一位都很重要`;
+            drawHouse();
+            const mineIdx = curr ? volunteers.indexOf(curr) : -1;
+            houseBricks().forEach(b => b.classList.remove('self'));
+            const whole = houseBricks().filter(b => b.getAttribute('width') === '60'); // 每人固定對到一塊完整的磚
+            if (mineIdx >= 0) whole[mineIdx % whole.length].classList.add('self');
 
             const today = startOfToday();
             const mine = curr ? getAllSessionsList().filter(x => x.date >= today).map(x => ({ x, roles: rosterOf(x.rKey).filter(p => p.self).map(p => p.role) })).filter(m => m.roles.length) : [];
@@ -820,12 +796,38 @@
                 <div class="row"><button class="btn main" onclick="switchTab('schedule')">看輪值表</button><button class="btn" onclick="switchTab('unavail')">登記請假</button></div>`;
         }
 
-        function pickBrick(id) {
-            switchCurrentUser(id);
-            const b = [...document.querySelectorAll('.brick')].find(x => x.dataset.id === id);
-            if (b) b.focus({ preventScroll: true });
-            const box = $('home-user-select').getBoundingClientRect(); // 手機上點磚塊時，帶回上面看自己的任務
-            if (box.top < 70) window.scrollTo({ top: window.scrollY + box.top - 120 });
+        // 屋頂寫字，磚塊交錯砌在屋頂下，中間留一扇亮著的門
+        const houseBricks = () => [...document.querySelectorAll('#home-house rect')];
+        function drawHouse() {
+            if ($('home-house').firstChild) return;
+            const L = 36, R = 484, W = 64, H = 38, TOP = 196, ROWS = 8, doorL = 196, doorR = 324, doorRow = 5;
+            let bricks = '';
+            for (let row = 0; row < ROWS; row++) {
+                for (let x = row % 2 ? L - W / 2 : L; x < R; x += W) {
+                    let a = Math.max(x, L), b = Math.min(x + W, R);
+                    if (row >= doorRow) { if (a >= doorL && b <= doorR) continue; if (a < doorL) b = Math.min(b, doorL); else a = Math.max(a, doorR); }
+                    if (b > a) bricks += `<rect class="${(row * 5 + x / 32) % 3 ? '' : 'dim'}" x="${a + 2}" y="${TOP + row * H + 2}" width="${b - a - 4}" height="${H - 4}" rx="3"/>`;
+                }
+            }
+            const dt = TOP + doorRow * H + 2, db = TOP + ROWS * H - 2;
+            $('home-house').innerHTML = `<svg viewBox="0 0 520 556" aria-hidden="true">
+                <defs><linearGradient id="g-door" x2="0" y2="1"><stop stop-color="#ffe2a6"/><stop offset="1" stop-color="#f2b64c"/></linearGradient>
+                <linearGradient id="g-spill" x2="0" y2="1"><stop stop-color="#f2b64c" stop-opacity=".5"/><stop offset="1" stop-color="#f2b64c" stop-opacity="0"/></linearGradient></defs>
+                <path d="M260 10L510 186H10Z" fill="#8a4f2a" stroke="#8a4f2a" stroke-width="12" stroke-linejoin="round"/>
+                <text x="261" y="156" text-anchor="middle">每位都很重要</text>${bricks}
+                <path d="M${doorL + 2} ${dt}H258V${db}H${doorL + 2}ZM262 ${dt}H${doorR - 2}V${db}H262Z" fill="url(#g-door)"/>
+                <path d="M${doorL + 2} ${db}H${doorR - 2}L388 556H132Z" fill="url(#g-spill)"/></svg>`;
+        }
+        let houseTimers = [];
+        function lightHouse() { // 磚塊隨機亮起，最後留下幾盞；自己的那塊一直亮著
+            houseTimers.forEach(clearTimeout); houseTimers = [];
+            const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+            houseBricks().forEach(b => {
+                const stay = Math.random() < .3, at = Math.random() * 1100;
+                const end = () => { b.classList.remove('lit'); b.classList.toggle('warm', stay); };
+                if (calm) { end(); return; }
+                houseTimers.push(setTimeout(() => b.classList.add('lit'), at), setTimeout(end, at + 350 + Math.random() * 500));
+            });
         }
 
         // ----- 輪值表：月曆與清單 -----
