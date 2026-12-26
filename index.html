@@ -81,10 +81,9 @@
         .month { display: flex; align-items: center; gap: 6px; }
         .month select { font-size: 17px; font-weight: 700; }
         .step { width: 40px; min-height: 40px; padding: 0; font-size: 18px; }
-        /* 有聚會的週四、週六、週日給較寬的欄位 */
-        .cal { display: grid; grid-template-columns: repeat(3, minmax(0, .55fr)) minmax(0, 1.25fr) minmax(0, .55fr) minmax(0, 1.25fr) minmax(0, 1.25fr); background: var(--line); gap: 1px; border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
-        .cal.fri { grid-template-columns: repeat(3, minmax(0, .42fr)) repeat(4, minmax(0, 1.2fr)); }
-        .cal.fri .day:not(.has) { padding-left: 1px; padding-right: 1px; }
+        /* 只列有聚會的日子：週四、週六、週日（有特會的月份多一欄週五） */
+        .cal { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: var(--line); gap: 1px; border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
+        .cal.fri { grid-template-columns: repeat(4, minmax(0, 1fr)); }
         .dow { background: var(--surface); text-align: center; font-size: 13px; color: var(--muted); padding: 6px 0; }
         .dow.on { color: var(--ink); font-weight: 600; }
         .day { background: var(--bg); min-height: 84px; padding: 5px; border: 0; text-align: left; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
@@ -134,8 +133,6 @@
         td .evs { flex-wrap: nowrap; }
         .mission-text .evs { justify-content: center; margin: 6px 0; }
         .chip .evt { color: var(--cream); font-weight: 600; font-size: 12px; line-height: 1.45; overflow: hidden; }
-        .chip .evt span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .chip .evt.long { display: none; }
         .chip .evt.stop { color: var(--bad); }
 
         /* 表格與清單 */
@@ -229,8 +226,8 @@
             nav button { flex-direction: row; gap: 0; }
             #toast { bottom: 28px; }
             main.wrap { padding-top: 24px; }
-            .cal { grid-template-columns: repeat(3, minmax(0, .4fr)) minmax(0, 1.5fr) minmax(0, .4fr) minmax(0, 1.5fr) minmax(0, 2.6fr); }
-            .cal.fri { grid-template-columns: repeat(3, minmax(0, .35fr)) repeat(3, minmax(0, 1.35fr)) minmax(0, 2.5fr); }
+            .cal { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 2fr); }
+            .cal.fri { grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 2fr); }
             .day { padding: 8px; min-height: 104px; }
             .chips { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
             .chips.stacked { grid-auto-flow: row; }
@@ -242,7 +239,7 @@
             .chip .names .leave { color: var(--bad); }
             .chip .names em { font-style: normal; color: var(--muted); }
             .chip .short { display: none; }
-            .chip .evt.long { display: block; margin-top: 3px; font-size: 13px; }
+            .chip .evt { margin-top: 3px; font-size: 13px; }
             .two { grid-template-columns: 1fr 1fr; align-items: start; }
             .hero { min-height: calc(100vh - 150px); justify-content: center; }
             .house { margin-top: 30px; }
@@ -899,7 +896,7 @@
             const r = rosterOf(x.rKey), mine = r.filter(p => p.self), leave = r.filter(p => p.leave).length, ev = eventsOf(x.rKey);
             return `<div class="chip ${mine.length ? 'me' : ''}">
                 <div class="t"><span>${x.s.name.slice(-5)}</span><i>${r.filter(p => p.v).length}/${ROLES.length}</i></div>
-                ${ev.length ? `<div class="evt short ${ev.some(isStop) ? 'stop' : ''}"><span>${esc(ev[0].replace('（暫停聚會）', ''))}</span>${ev.some(isStop) ? '<span>暫停</span>' : ev.length > 1 ? `<span>等 ${ev.length} 項</span>` : ''}</div><div class="evt long ${ev.some(isStop) ? 'stop' : ''}">${ev.map(esc).join('、')}</div>` : ''}
+                ${ev.length ? `<div class="evt ${ev.some(isStop) ? 'stop' : ''}">${ev.map(esc).join('、')}</div>` : ''}
                 ${mine.length ? `<div class="mine short">${mine.map(p => p.role).join('、')}</div>` : ''}
                 ${leave ? `<div class="warn short">請假 ${leave}</div>` : ''}
                 <div class="names">${r.map(p => `<div><span>${p.role}</span>${p.v ? `<b style="font-weight:500" class="${p.leave ? 'leave' : p.self ? 'self' : ''}">${nameHtml(p.v)}${p.leave ? '（請假）' : ''}</b>` : '<em>未排</em>'}</div>`).join('')}</div>
@@ -916,16 +913,20 @@
             }
             const hasFri = monthSessions(scheduleMonth).some(x => x.s.day === 'Fri'); // 有週五場次的月份才加寬週五
             $('calendar-grid').classList.toggle('fri', hasFri);
-            let html = [1, 2, 3, 4, 5, 6, 0].map(d => `<div class="dow ${[4, 6, 0].includes(d) || (d === 5 && hasFri) ? 'on' : ''}">${WD[d]}</div>`).join('');
-            html += '<div class="day out"></div>'.repeat(lead);
-            for (let n = 1; n <= days; n++) {
-                const d = new Date(y, m - 1, n), iso = isoOf(d), sess = sessionsOn(d);
-                const num = `<span class="num ${+d === +today ? 'today' : ''}">${n}</span>`;
-                html += sess.length
-                    ? `<button type="button" class="day has ${iso === selectedDay ? 'sel' : ''} ${d < today ? 'past' : ''}" onclick="selectDay('${iso}')" aria-pressed="${iso === selectedDay}" aria-label="${m}月${n}日，${sess.length} 場聚會">${num}<div class="chips ${d.getDay() === 6 ? 'stacked' : ''}">${sess.map(chipHtml).join('')}</div></button>`
-                    : `<div class="day">${num}</div>`;
+            const cols = hasFri ? [4, 5, 6, 0] : [4, 6, 0];
+            let html = cols.map(d => `<div class="dow on">週${WD[d]}</div>`).join('');
+            for (let mon = 1 - lead; mon <= days; mon += 7) { // 一列一週，mon 是那週的週一
+                const week = cols.map(d => mon + (d + 6) % 7);
+                if (!week.some(n => n >= 1 && n <= days)) continue;
+                html += week.map(n => {
+                    if (n < 1 || n > days) return '<div class="day out"></div>';
+                    const d = new Date(y, m - 1, n), iso = isoOf(d), sess = sessionsOn(d);
+                    const num = `<span class="num ${+d === +today ? 'today' : ''}">${n}</span>`;
+                    return sess.length
+                        ? `<button type="button" class="day has ${iso === selectedDay ? 'sel' : ''} ${d < today ? 'past' : ''}" onclick="selectDay('${iso}')" aria-pressed="${iso === selectedDay}" aria-label="${m}月${n}日，${sess.length} 場聚會">${num}<div class="chips ${d.getDay() === 6 ? 'stacked' : ''}">${sess.map(chipHtml).join('')}</div></button>`
+                        : `<div class="day">${num}</div>`;
+                }).join('');
             }
-            html += '<div class="day out"></div>'.repeat((7 - (lead + days) % 7) % 7);
             $('calendar-grid').innerHTML = html;
             $('calendar-grid').classList.toggle('only-mine', scheduleFilter === 'mine');
             renderDayDetail();
