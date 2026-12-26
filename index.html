@@ -167,26 +167,31 @@
         .team select { flex: 1 1 100%; min-height: 36px; font-size: 14px; }
 
         /* 首頁：用同工名字砌成的家 */
-        .hero { display: grid; gap: 28px; padding: 12px 0 8px; }
-        .script { display: block; width: 100%; max-width: 560px; height: auto; margin-left: -4px; animation: write 1.8s cubic-bezier(.45, .1, .5, 1) both; }
+        .hero { display: grid; gap: 40px; padding: 16px 0 8px; }
+        .script { display: block; width: 100%; max-width: 460px; height: auto; margin-left: -3px; animation: write 1.8s cubic-bezier(.45, .1, .5, 1) both; }
         @keyframes write { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
-        .hero h2 { white-space: normal; font-size: clamp(26px, 6.8vw, 38px); line-height: 1.35; font-weight: 700; color: var(--cream); margin-top: 20px; text-wrap: balance; }
+        .hero h2 { white-space: normal; font-size: clamp(19px, 5.2vw, 23px); line-height: 1.7; font-weight: 400; letter-spacing: .08em; color: var(--cream); margin-top: 22px; }
         .hero h2 span { display: inline-block; }
-        .who-label { display: block; margin: 26px 0 8px; font-size: 17px; font-weight: 700; color: var(--cream); }
-        #home-user-select { width: 100%; max-width: 420px; min-height: 54px; font-size: 18px; font-weight: 600; padding: 8px 14px; border-color: var(--me); }
-        .mission-text { color: var(--muted); }
-        .mission-text p { margin-top: 18px; }
-        .mission-text strong { display: block; font-size: 21px; line-height: 1.4; color: var(--me); margin: 2px 0; }
-        .mission-text .row { margin-top: 14px; }
-        .mission-text .btn:not(.main) { color: var(--ink); }
-        .house { display: block; width: 100%; max-width: 520px; margin: 0 auto; padding: 0; background: none; border: 0; border-radius: var(--r); }
+        .who-label { display: block; margin: 34px 0 10px; font-size: 14px; letter-spacing: .06em; color: var(--muted); }
+        #home-user-select { appearance: none; width: 100%; max-width: 380px; min-height: 52px; font-size: 17px; font-weight: 500; padding: 8px 44px 8px 16px; border-color: #4a4238; background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' fill='none' stroke='%23f2b64c' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.500 1.500L7 7l5.500-5.500'/%3E%3C/svg%3E") no-repeat right 16px center; }
+        #home-user-select:hover, #home-user-select.set { border-color: var(--me); }
+        #home-user-select option { background: var(--raised); }
+        .mission-text { color: var(--muted); font-size: 14px; }
+        .mission-text p { margin-top: 22px; }
+        .mission-text strong { display: block; font-size: 19px; font-weight: 600; line-height: 1.5; letter-spacing: .02em; color: var(--me); margin: 3px 0; }
+        .mission-text .row { margin-top: 18px; gap: 10px; }
+        .mission-text .btn:not(.main) { color: var(--ink); background: none; }
+        .house { display: block; width: 100%; max-width: 440px; margin: 0 auto; padding: 0; background: none; border: 0; border-radius: var(--r); }
         .house svg { display: block; width: 100%; height: auto; overflow: visible; }
-        .house rect { fill: #5a3d27; transition: fill .3s; }
-        .house rect.dim { fill: #6d4a2d; }
-        .house rect.warm { fill: #b9803a; }
-        .house rect.lit { fill: #ffd98c; }
-        .house rect.self { fill: var(--me); filter: drop-shadow(0 0 9px rgba(242, 182, 76, .8)); }
-        .house text { font-size: 38px; font-weight: 700; fill: var(--cream); letter-spacing: 2px; }
+        .house rect { fill: #262b34; transition: fill .4s; }
+        .house rect.t1 { fill: #2b313b; }
+        .house rect.t2 { fill: #21262e; }
+        .house rect.warm { fill: #b98a45; }
+        .house rect.warm.t1 { fill: #8d6c3c; }
+        .house rect.warm.t2 { fill: #d9a452; }
+        .house rect.lit { fill: #ffe3ad; }
+        .house rect.self { fill: #ffc862; filter: drop-shadow(0 0 6px rgba(255, 200, 98, .7)); }
+        .house text { font-size: 16px; font-weight: 400; fill: var(--cream); letter-spacing: 5px; }
 
         /* 對話框與提示 */
         .scrim { position: fixed; inset: 0; z-index: 50; background: rgba(5, 7, 10, .7); display: flex; align-items: center; justify-content: center; padding: 16px; }
@@ -221,7 +226,7 @@
             .chip .names em { font-style: normal; color: var(--muted); }
             .chip .short { display: none; }
             .two { grid-template-columns: 1fr 1fr; align-items: start; }
-            .hero { grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); gap: 56px; align-items: start; padding: 28px 0 24px; }
+            .hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 72px; align-items: start; padding: 48px 0 24px; max-width: 1080px; margin: 0 auto; }
         }
         @media (max-width: 899px) { .chips { display: contents; } }
         @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
@@ -785,7 +790,7 @@
             drawHouse();
             const mineIdx = curr ? volunteers.indexOf(curr) : -1;
             houseBricks().forEach(b => b.classList.remove('self'));
-            const whole = houseBricks().filter(b => b.getAttribute('width') === '60'); // 每人固定對到一塊完整的磚
+            const whole = houseBricks().filter(b => b.getAttribute('width') === '38'); // 每人固定對到一塊完整的磚
             if (mineIdx >= 0) whole[mineIdx % whole.length].classList.add('self');
 
             const today = startOfToday();
@@ -796,34 +801,29 @@
                 <div class="row"><button class="btn main" onclick="switchTab('schedule')">看輪值表</button><button class="btn" onclick="switchTab('unavail')">登記請假</button></div>`;
         }
 
-        // 屋頂寫字，磚塊交錯砌在屋頂下，中間留一扇亮著的門
+        // 屋頂寫字，磚塊交錯砌在屋頂下；一開始就留幾盞燈
         const houseBricks = () => [...document.querySelectorAll('#home-house rect')];
         function drawHouse() {
             if ($('home-house').firstChild) return;
-            const L = 36, R = 484, W = 64, H = 38, TOP = 196, ROWS = 8, doorL = 196, doorR = 324, doorRow = 5;
+            const L = 40, R = 440, W = 40, H = 17, TOP = 166, ROWS = 12;
             let bricks = '';
             for (let row = 0; row < ROWS; row++) {
                 for (let x = row % 2 ? L - W / 2 : L; x < R; x += W) {
-                    let a = Math.max(x, L), b = Math.min(x + W, R);
-                    if (row >= doorRow) { if (a >= doorL && b <= doorR) continue; if (a < doorL) b = Math.min(b, doorL); else a = Math.max(a, doorR); }
-                    if (b > a) bricks += `<rect class="${(row * 5 + x / 32) % 3 ? '' : 'dim'}" x="${a + 2}" y="${TOP + row * H + 2}" width="${b - a - 4}" height="${H - 4}" rx="3"/>`;
+                    const a = Math.max(x, L), b = Math.min(x + W, R);
+                    bricks += `<rect class="t${Math.floor(Math.random() * 4)}${Math.random() < .16 ? ' warm' : ''}" x="${a + 1}" y="${TOP + row * H + 1}" width="${b - a - 2}" height="${H - 2}" rx="1"/>`;
                 }
             }
-            const dt = TOP + doorRow * H + 2, db = TOP + ROWS * H - 2;
-            $('home-house').innerHTML = `<svg viewBox="0 0 520 556" aria-hidden="true">
-                <defs><linearGradient id="g-door" x2="0" y2="1"><stop stop-color="#ffe2a6"/><stop offset="1" stop-color="#f2b64c"/></linearGradient>
-                <linearGradient id="g-spill" x2="0" y2="1"><stop stop-color="#f2b64c" stop-opacity=".5"/><stop offset="1" stop-color="#f2b64c" stop-opacity="0"/></linearGradient></defs>
-                <path d="M260 10L510 186H10Z" fill="#8a4f2a" stroke="#8a4f2a" stroke-width="12" stroke-linejoin="round"/>
-                <text x="261" y="156" text-anchor="middle">每位都很重要</text>${bricks}
-                <path d="M${doorL + 2} ${dt}H258V${db}H${doorL + 2}ZM262 ${dt}H${doorR - 2}V${db}H262Z" fill="url(#g-door)"/>
-                <path d="M${doorL + 2} ${db}H${doorR - 2}L388 556H132Z" fill="url(#g-spill)"/></svg>`;
+            $('home-house').innerHTML = `<svg viewBox="0 0 480 376" aria-hidden="true">
+                <path d="M8 156L240 18L472 156Z" fill="#1c2027" stroke="#fef7e5" stroke-width="1.500" stroke-linejoin="round"/>
+                <text x="242.500" y="126" text-anchor="middle">每位都很重要</text>${bricks}
+                <path d="M8 ${TOP + ROWS * H + 4}H472" stroke="#fef7e5" stroke-opacity=".35"/></svg>`;
         }
         let houseTimers = [];
         function lightHouse() { // 磚塊隨機亮起，最後留下幾盞；自己的那塊一直亮著
             houseTimers.forEach(clearTimeout); houseTimers = [];
             const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
             houseBricks().forEach(b => {
-                const stay = Math.random() < .3, at = Math.random() * 1100;
+                const stay = Math.random() < .17, at = Math.random() * 1100;
                 const end = () => { b.classList.remove('lit'); b.classList.toggle('warm', stay); };
                 if (calm) { end(); return; }
                 houseTimers.push(setTimeout(() => b.classList.add('lit'), at), setTimeout(end, at + 350 + Math.random() * 500));
