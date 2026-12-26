@@ -1035,7 +1035,7 @@
         function renderTeams() {
             const curr = getActiveUser(), isSelf = id => curr && curr.id === id ? 'self' : '';
             const staff = volunteers.filter(v => v.staff), flex = volunteers.filter(v => v.flex);
-            const homeOf = id => TEAM_SESSIONS.filter(s => TEAM_ROLES.some(role => teamOf(teams, s.key, role).some(p => p.id === id))).map(s => s.name).join('、') || '無固定場次';
+            const homeOf = id => homeSessions({ id }).map(s => s.name).join('、') || '無固定場次';
             const chief = volunteers.filter(v => (v.roles || []).includes('主舞監'));
             const cards = TEAM_SESSIONS.map(s => `<article class="card team"><div class="card-h"><b>${s.name}</b></div><dl>${TEAM_ROLES.map(role => {
                 const list = teamOf(teams, s.key, role).filter(p => volById(p.id));
