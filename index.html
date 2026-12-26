@@ -171,17 +171,19 @@
         .script { display: block; width: 100%; max-width: 560px; height: auto; margin-left: -4px; animation: write 1.8s cubic-bezier(.45, .1, .5, 1) both; }
         @keyframes write { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
         .hero h2 { white-space: normal; font-size: clamp(26px, 6.8vw, 38px); line-height: 1.35; font-weight: 700; color: var(--cream); margin-top: 20px; text-wrap: balance; }
-        .hero h2 span, .closing h2 span { display: inline-block; }
+        .hero h2 span { display: inline-block; }
         .lead { margin-top: 14px; font-size: 16px; line-height: 1.85; color: #d3cec4; max-width: 34em; }
-        .lead b { color: var(--cream); font-weight: 700; }
-        .mission { margin-top: 22px; padding: 16px 0 0; border-top: 1px solid var(--line); }
-        .mission .me-bar { margin-bottom: 14px; }
+        .who-label { display: block; margin: 26px 0 8px; font-size: 17px; font-weight: 700; color: var(--cream); }
+        #home-user-select { width: 100%; max-width: 420px; min-height: 54px; font-size: 18px; font-weight: 600; padding: 8px 14px; border-color: var(--me); }
         .mission-text { color: var(--muted); }
+        .mission-text p { margin-top: 18px; }
         .mission-text strong { display: block; font-size: 21px; line-height: 1.4; color: var(--me); margin: 2px 0; }
-        .mission .row { margin-top: 14px; }
+        .mission-text .row { margin-top: 14px; }
+        .mission-text .btn:not(.main) { color: var(--ink); }
         .house { width: 100%; max-width: 520px; margin: 0 auto; }
         .course { display: flex; gap: 4px; margin-bottom: 4px; justify-content: center; }
-        .brick { min-width: 0; height: 40px; display: flex; align-items: center; justify-content: center; border-radius: 3px; background: #543a26; color: var(--cream); font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; }
+        .brick { min-width: 0; height: 40px; display: flex; align-items: center; justify-content: center; border: 0; padding: 0; border-radius: 3px; background: #543a26; color: var(--cream); font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; }
+        .brick:hover { filter: brightness(1.25); }
         .roof .brick { flex: 0 0 calc((100% - 20px) / 6); background: #7a4a28; }
         .walls { width: 86%; margin: 0 auto; }
         .walls .brick { flex: 1 1 0; }
@@ -192,15 +194,7 @@
         .door { align-self: stretch; margin-top: 2px; border-radius: 3px 3px 0 0; background: linear-gradient(#ffd98c, var(--me)); }
         .spill { height: 46px; background: linear-gradient(rgba(242, 182, 76, .5), rgba(242, 182, 76, 0)); clip-path: polygon(38% 0, 62% 0, 82% 100%, 18% 100%); }
         .house-note { text-align: center; color: var(--muted); font-size: 14px; }
-        .posts { padding: 28px 0 8px; }
-        .posts h2, .closing h2 { white-space: normal; font-size: 24px; line-height: 1.4; color: var(--cream); text-wrap: balance; }
-        .posts > p, .closing p { color: #d3cec4; margin-top: 8px; max-width: 40em; line-height: 1.8; }
-        .posts dl { margin: 18px 0 0; }
-        .posts dl > div { display: grid; grid-template-columns: 5em 1fr; gap: 12px; padding: 14px 0; border-top: 1px solid var(--line); }
-        .posts dt { font-size: 17px; font-weight: 700; color: var(--me); }
-        .posts dd { margin: 0; line-height: 1.7; }
-        .closing { padding: 24px 0 20px; border-top: 1px solid var(--line); }
-        .org { margin-top: 18px !important; font-size: 14px; color: var(--muted) !important; }
+        .org { padding: 20px 0 12px; font-size: 14px; color: var(--muted); text-align: center; }
 
         /* 對話框與提示 */
         .scrim { position: fixed; inset: 0; z-index: 50; background: rgba(5, 7, 10, .7); display: flex; align-items: center; justify-content: center; padding: 16px; }
@@ -237,10 +231,6 @@
             .two { grid-template-columns: 1fr 1fr; align-items: start; }
             .hero { grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); gap: 56px; align-items: center; padding: 20px 0 24px; }
             .brick { height: 44px; font-size: 15px; }
-            .posts { padding-top: 40px; display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1.6fr); column-gap: 56px; grid-template-rows: auto 1fr; }
-            .posts dl { grid-column: 2; grid-row: 1 / span 2; margin: 0; }
-            .posts dl > div:first-child { border-top: 0; padding-top: 4px; }
-            .posts > p { grid-column: 1; }
         }
         @media (max-width: 899px) { .chips { display: contents; } }
         @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
@@ -274,40 +264,17 @@
                 <div>
                     <img class="script" src="welcome-home.svg" width="1442" height="516" alt="Welcome Home">
                     <h2><span>每一場聚會，</span><span>都是我們一起蓋的家</span></h2>
-                    <p class="lead">歡迎你，一起服事，一起建造。有人今天第一次走進來，誰都還不認識。是剛好亮起的燈、準時出現的歌詞、順順走完的流程，先替我們對他說了一聲「<b>歡迎回家</b>」。</p>
-                    <div class="mission">
-                        <div class="me-bar">
-                            <label for="home-user-select">我是 Agent</label>
-                            <select id="home-user-select" onchange="switchCurrentUser(this.value)"></select>
-                        </div>
-                        <div id="home-mission" class="mission-text" aria-live="polite"></div>
-                        <div class="row">
-                            <button class="btn main" onclick="switchTab('schedule')">看輪值表</button>
-                            <button class="btn" onclick="switchTab('unavail')">登記請假</button>
-                        </div>
-                    </div>
+                    <p class="lead">一起服事，一起建造，讓新朋友愛上聚會。</p>
+                    <label class="who-label" for="home-user-select">我是誰？</label>
+                    <select id="home-user-select" onchange="switchCurrentUser(this.value)"></select>
+                    <div id="home-mission" class="mission-text" aria-live="polite"></div>
                 </div>
                 <div>
-                    <div id="home-house" class="house" role="list" aria-label="聚會管理特工隊全體同工"></div>
+                    <div id="home-house" class="house" role="group" aria-label="點自己的名字"></div>
                     <p id="home-count" class="house-note"></p>
                 </div>
             </div>
-            <div class="posts">
-                <h2>你是這場聚會裡很重要的 Agent</h2>
-                <p>特工做的事，台下常常看不見。可是少了你，大家一定感覺得到。</p>
-                <dl>
-                    <div><dt>主舞監</dt><dd>看顧整場聚會的節奏，讓每個人都知道下一步。</dd></div>
-                    <div><dt>舞監</dt><dd>把台上台下接起來，讓上台的人安心，流程不斷線。</dd></div>
-                    <div><dt>VJ</dt><dd>用畫面帶大家進到同一個氛圍裡。</dd></div>
-                    <div><dt>PPR</dt><dd>讓每一句歌詞和經文準時出現，第一次來的人也能一起唱。</dd></div>
-                    <div><dt>燈光</dt><dd>用光告訴大家該看哪裡，也讓走進來的人覺得溫暖。</dd></div>
-                </dl>
-            </div>
-            <div class="closing">
-                <h2><span>我們的任務：</span><span>讓新朋友愛上聚會，</span><span>下週還想回家</span></h2>
-                <p>這個家不是靠一個人撐起來的。這週不能來，就先登記請假，家人會幫你補位。需要幫忙，也儘管開口。</p>
-                <p class="org">聚會部製作部，聚會管理特工隊<br>Service Manager, Production Team, Service Department</p>
-            </div>
+            <p class="org">聚會部製作部，聚會管理特工隊</p>
         </section>
 
         <div class="me-bar" id="top-me-bar" hidden>
@@ -828,8 +795,8 @@
         // ----- 首頁 -----
         function renderHome() {
             const curr = getActiveUser();
-            const brick = v => `<span class="brick ${curr && v.id === curr.id ? 'self' : ''}" role="listitem">${esc(v.name)}</span>`;
-            const course = list => `<div class="course" role="presentation">${list.map(brick).join('')}</div>`;
+            const brick = v => `<button type="button" class="brick ${curr && v.id === curr.id ? 'self' : ''}" aria-pressed="${!!(curr && v.id === curr.id)}" data-id="${esc(v.id)}" onclick="pickBrick(this.dataset.id)">${esc(v.name)}</button>`;
+            const course = list => `<div class="course">${list.map(brick).join('')}</div>`;
             // 屋頂每層多一塊磚，最底兩層中間留門，其餘平均砌成牆；加減同工時會自動重砌
             const left = volunteers.slice();
             let roof = '', walls = '';
@@ -838,18 +805,27 @@
             for (let rows = Math.ceil(left.length / 5); rows > 0; rows--) walls += course(left.splice(0, Math.ceil(left.length / rows)));
             const half = Math.ceil(base.length / 2), side = list => {
                 const top = Math.ceil(list.length / 2);
-                return `<div class="side" role="presentation">${course(list.slice(0, top))}${list.length > top ? course(list.slice(top)) : ''}</div>`;
+                return `<div class="side">${course(list.slice(0, top))}${list.length > top ? course(list.slice(top)) : ''}</div>`;
             };
-            $('home-house').innerHTML = `<div class="roof" role="presentation">${roof}</div>` + (base.length ? `<div class="walls" role="presentation">${walls}
-                <div class="ground" role="presentation">${side(base.slice(0, half))}<div class="door" aria-hidden="true"></div>${side(base.slice(half))}</div>
+            $('home-house').innerHTML = `<div class="roof">${roof}</div>` + (base.length ? `<div class="walls">${walls}
+                <div class="ground">${side(base.slice(0, half))}<div class="door" aria-hidden="true"></div>${side(base.slice(half))}</div>
                 <div class="spill" aria-hidden="true"></div></div>` : '');
-            $('home-count').textContent = `${volunteers.length} 位 Agent，一人一塊磚，少了誰都不完整`;
+            $('home-count').textContent = `${volunteers.length} 位 Agent，每一位都很重要`;
 
             const today = startOfToday();
             const mine = curr ? getAllSessionsList().filter(x => x.date >= today).map(x => ({ x, roles: rosterOf(x.rKey).filter(p => p.self).map(p => p.role) })).filter(m => m.roles.length) : [];
-            $('home-mission').innerHTML = !curr ? '選自己的名字，點亮你的那塊磚，看看下一個任務。'
-                : mine.length ? `${esc(curr.name)}，你的下一個任務<strong>${esc(mine[0].x.label)}　${mine[0].roles.join('、')}</strong>${mine.length > 1 ? `之後還有 ${mine.length - 1} 場。` : ''}謝謝你一起守護這個家。`
-                : `${esc(curr.name)}，目前還沒有排到你的任務。這個家一直有你的位置。`;
+            $('home-mission').innerHTML = !curr ? '' : `<p>${mine.length
+                ? `${esc(curr.name)}，你的下一個任務<strong>${esc(mine[0].x.label)}　${mine[0].roles.join('、')}</strong>${mine.length > 1 ? `之後還有 ${mine.length - 1} 場` : ''}`
+                : `${esc(curr.name)}，歡迎回家！目前還沒有排到你的任務。`}</p>
+                <div class="row"><button class="btn main" onclick="switchTab('schedule')">看輪值表</button><button class="btn" onclick="switchTab('unavail')">登記請假</button></div>`;
+        }
+
+        function pickBrick(id) {
+            switchCurrentUser(id);
+            const b = [...document.querySelectorAll('.brick')].find(x => x.dataset.id === id);
+            if (b) b.focus({ preventScroll: true });
+            const box = $('home-user-select').getBoundingClientRect(); // 手機上點磚塊時，帶回上面看自己的任務
+            if (box.top < 70) window.scrollTo({ top: window.scrollY + box.top - 120 });
         }
 
         // ----- 輪值表：月曆與清單 -----
