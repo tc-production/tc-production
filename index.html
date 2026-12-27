@@ -230,6 +230,11 @@
         .slot.leave { background: var(--bad-bg); color: var(--bad); }
         .slot.who { box-shadow: inset 0 0 0 2px #fff; }
         .slot.pick { box-shadow: inset 0 0 0 2px var(--me); }
+        .board.plain td { height: 46px; padding: 4px 2px; font-weight: 500; line-height: 1.25; overflow-wrap: anywhere; }
+        .board.plain td.hint { font-weight: 400; }
+        .board.plain td.gap { background: repeating-linear-gradient(135deg, transparent 0 5px, rgba(255, 255, 255, .06) 5px 10px); }
+        .board.plain td.mine { color: var(--me); font-weight: 700; }
+        .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
         .legend2 { display: flex; flex-wrap: wrap; gap: 4px 14px; }
         .legend2 .k { display: inline-block; width: 14px; height: 14px; border-radius: 3px; border: 1px solid var(--line); vertical-align: -2px; margin-right: 5px; }
         .k.gap { background: repeating-linear-gradient(135deg, transparent 0 3px, rgba(255, 255, 255, .16) 3px 6px); }
@@ -254,7 +259,7 @@
         .picker details summary { cursor: pointer; font-size: 13px; color: var(--muted); padding: 10px 0; }
         @media (max-width: 899px) {
             .board th.when { width: 66px; padding: 4px; }
-            .slot { font-size: 13px; }
+            .slot, .board.plain td { font-size: 13px; }
             .picker { position: fixed; left: 0; right: 0; bottom: calc(62px + env(safe-area-inset-bottom, 0px)); z-index: 35; max-height: 56vh; overflow-y: auto; border-radius: 14px 14px 0 0; border-color: #59616f; box-shadow: 0 -12px 30px rgba(0, 0, 0, .5); }
             .picker.idle { display: none; }
             .has-sheet #tab-manager { padding-bottom: 56vh; }
@@ -299,6 +304,7 @@
             .board-wrap { grid-template-columns: minmax(0, 1fr) 340px; align-items: start; }
             .picker { position: sticky; top: 84px; max-height: calc(100vh - 100px); overflow-y: auto; }
             .board th.when { width: 128px; }
+            .board.plain th.when { width: 176px; }
             .hero { min-height: calc(100vh - 150px); justify-content: center; }
             .house { margin-top: 30px; }
         }
@@ -400,12 +406,16 @@
         <!-- 總表 -->
         <section id="tab-admin" class="stack" hidden>
             <div class="row">
-                <h2 style="font-size:18px; flex:1 1 auto">排班總表</h2>
-                <select id="admin-month-filter" onchange="renderMasterRoster()" aria-label="篩選月份"></select>
+                <button class="btn" onclick="stepMaster(-1)" aria-label="上個月">‹</button>
+                <select id="admin-month-filter" onchange="renderMasterRoster()" aria-label="選擇月份"></select>
+                <button class="btn" onclick="stepMaster(1)" aria-label="下個月">›</button>
+                <strong id="master-gap" class="grow"></strong>
+            </div>
+            <div id="master-roster" class="scroll board-scroll" tabindex="0" role="region" aria-label="排班總表"></div>
+            <div class="row">
                 <button class="btn" onclick="copyToClipboardTable()">複製表格</button>
                 <button class="btn" onclick="exportCSV()">下載 CSV</button>
             </div>
-            <div class="scroll" tabindex="0" role="region" aria-label="排班總表"><table><thead id="master-roster-head"></thead><tbody id="master-roster-tbody"></tbody></table></div>
         </section>
 
         <!-- 同工名單 -->
@@ -1086,11 +1096,23 @@
         }
 
         // ----- 總表與匯出 -----
+        const gapText = n => n ? `還缺 ${n} 格` : '全部排好了';
+        function stepMaster(n) {
+            const el = $('admin-month-filter'), i = el.selectedIndex + n;
+            if (el.options[i] && el.options[i].value !== 'all') { el.selectedIndex = i; renderMasterRoster(); }
+        }
+        // 大家看的總表：和管理者的整月排班同一個版面，只顯示名字和缺幾個
         function renderMasterRoster() {
-            const month = $('admin-month-filter').value || 'all';
-            $('master-roster-head').innerHTML = `<tr><th>日期場次</th><th>特別環節</th>${ROLES.map(r => `<th>${r}</th>`).join('')}</tr>`;
-            $('master-roster-tbody').innerHTML = getAllSessionsList().filter(x => month === 'all' || x.ym === month).map(x =>
-                `<tr><td>${x.label}</td><td>${eventsHtml(x.rKey) || '–'}</td>${rosterOf(x.rKey).map(p => `<td class="${p.leave ? 'leave' : p.self ? 'self' : ''}">${p.v ? nameHtml(p.v) : '–'}${p.leave ? '（請假）' : ''}</td>`).join('')}</tr>`).join('');
+            const el = $('admin-month-filter'), now = ymOf(new Date());
+            if (!renderMasterRoster.ready && [...el.options].some(o => o.value === now)) { el.value = now; renderMasterRoster.ready = true; } // 第一次打開先看這個月
+            const month = el.value || 'all', today = startOfToday(), list = getAllSessionsList().filter(x => month === 'all' || x.ym === month);
+            const live = list.filter(x => x.date >= today), gaps = ROLES.map(role => live.filter(x => isGap(x, role)).length), total = gaps.reduce((a, b) => a + b, 0);
+            $('master-gap').textContent = live.length ? gapText(total) : '';
+            let prevW = null;
+            $('master-roster').innerHTML = `<table class="board plain"><thead><tr><th class="when">場次</th>${ROLES.map((role, i) => `<th>${role}${gaps[i] ? `<b>缺 ${gaps[i]}</b>` : ''}</th>`).join('')}</tr></thead><tbody>${list.map(x => {
+                const w = weekNo(x.date), first = w !== prevW; prevW = w;
+                return `<tr class="${first ? 'week' : ''} ${x.date < today ? 'past' : ''}"><th class="when" scope="row">${dayShort(x)} ${WD[x.date.getDay()]}<small>${x.s.name.split(' ')[1]}${eventsOf(x.rKey).length ? ` ${eventsOf(x.rKey).map(esc).join('、')}` : ''}</small></th>${isOff(x) ? `<td colspan="${ROLES.length}" class="hint">暫停聚會</td>` : rosterOf(x.rKey).map(p => `<td class="${p.v ? p.self ? 'mine' : '' : 'gap'}">${p.v ? esc(p.v.name) : '<span class="sr">空缺</span>'}</td>`).join('')}</tr>`;
+            }).join('')}</tbody></table>`;
         }
         function exportRows() {
             return [['日期場次', '特別環節', ...ROLES], ...getAllSessionsList().map(x => [x.label, eventsOf(x.rKey).join('、') || '-', ...rosterOf(x.rKey).map(p => p.v ? p.v.name : '-')])];
@@ -1193,7 +1215,7 @@
             const inMonth = id => (duties[id] || []).filter(d => d.x.ym === boardMonth);
             const live = list.filter(x => x.date >= today), gaps = Object.fromEntries(ROLES.map(role => [role, live.filter(x => isGap(x, role)).length]));
             const total = Object.values(gaps).reduce((a, b) => a + b, 0);
-            $('board-gap').textContent = !live.length ? '這個月已經結束' : total ? `還缺 ${total} 格` : '全部排好了';
+            $('board-gap').textContent = !live.length ? '這個月已經結束' : gapText(total);
             let prevW = null;
             $('manager-board-container').innerHTML = `<table class="board"><thead><tr><th class="when">場次</th>${ROLES.map(role => `<th>${role}${gaps[role] ? `<b>缺 ${gaps[role]}</b>` : ''}</th>`).join('')}</tr></thead><tbody>${list.map(x => {
                 const w = weekNo(x.date), first = w !== prevW, ev = eventsOf(x.rKey); prevW = w;
