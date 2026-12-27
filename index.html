@@ -208,6 +208,58 @@
         .house rect.self { fill: #ffc862; filter: drop-shadow(0 0 6px rgba(255, 200, 98, .7)); }
         .house text { font-size: 16px; font-weight: 400; fill: var(--cream); letter-spacing: 3px; }
 
+        /* 管理者：整月排班 */
+        .board-wrap { display: grid; gap: 16px; }
+        .board-wrap > * { min-width: 0; }
+        .board { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 14px; }
+        .board td { height: 1px; }
+        .board th, .board td { padding: 0; border: 1px solid var(--line); text-align: center; white-space: normal; background: var(--bg); }
+        .board thead th { font-size: 12.5px; font-weight: 500; color: var(--muted); padding: 6px 1px; line-height: 1.35; background: var(--surface); }
+        .board thead b { display: block; color: var(--bad); font-weight: 600; }
+        .board th.when { width: 78px; text-align: left; padding: 5px 6px; font-weight: 600; font-size: 13px; line-height: 1.35; background: var(--surface); }
+        .board th.when small { display: block; font-weight: 400; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+        .board tr.week > * { border-top: 2px solid #59616f; }
+        .board tr.past > * { opacity: .6; }
+        .slot { position: relative; width: 100%; height: 100%; min-height: 46px; border: 0; background: none; padding: 4px 2px; font-size: 14px; font-weight: 500; line-height: 1.2; overflow-wrap: anywhere; }
+        .slot:hover { background: var(--raised); }
+        .slot small { display: block; font-size: 11.5px; font-weight: 400; color: var(--muted); margin-top: 1px; }
+        .slot.gap { color: var(--muted); font-weight: 400; background: repeating-linear-gradient(135deg, transparent 0 5px, rgba(255, 255, 255, .045) 5px 10px); }
+        .slot.near { background: var(--me-bg); color: #ffd48a; }
+        .slot.soft small { color: #ffd48a; }
+        .slot.near small { color: #ffd48a; font-weight: 600; }
+        .slot.leave { background: var(--bad-bg); color: var(--bad); }
+        .slot.who { box-shadow: inset 0 0 0 2px #fff; }
+        .slot.pick { box-shadow: inset 0 0 0 2px var(--me); }
+        .legend2 { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+        .legend2 .k { display: inline-block; width: 14px; height: 14px; border-radius: 3px; border: 1px solid var(--line); vertical-align: -2px; margin-right: 5px; }
+        .k.gap { background: repeating-linear-gradient(135deg, transparent 0 3px, rgba(255, 255, 255, .16) 3px 6px); }
+        .k.near { background: #7a5d22; } .k.leave { background: #7d3b3d; }
+        .load { border-collapse: collapse; width: 100%; font-size: 13px; }
+        .load th, .load td { padding: 5px 6px; border-bottom: 1px solid var(--line); text-align: center; white-space: nowrap; }
+        .load th:first-child { text-align: left; }
+        .load td.near { background: var(--me-bg); color: #ffd48a; }
+        .load .total { font-size: 16px; font-weight: 700; }
+        .load button { background: none; border: 0; padding: 4px 0; min-height: 32px; font-weight: 600; text-decoration: underline; text-decoration-color: #59616f; text-underline-offset: 4px; }
+        .load tr.on > * { background: var(--raised); }
+        .picker h2 { font-size: 17px; white-space: normal; }
+        .picker .grp { margin: 14px 0 4px; font-size: 13px; color: var(--muted); }
+        .cand { display: grid; grid-template-columns: 1fr auto; gap: 0 10px; align-items: center; width: 100%; text-align: left; background: var(--raised); border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px; margin-bottom: 6px; min-height: 48px; }
+        .cand:hover { border-color: var(--me); }
+        .cand b { font-size: 15px; }
+        .cand small { grid-column: 1; color: var(--muted); font-size: 12.5px; line-height: 1.4; }
+        .cand small em { font-style: normal; color: #ffd48a; }
+        .cand .n { grid-column: 2; grid-row: 1 / span 2; font-size: 13px; color: var(--muted); }
+        .cand .n strong { font-size: 18px; color: var(--ink); }
+        .cand[disabled] { opacity: .65; cursor: not-allowed; }
+        .picker details summary { cursor: pointer; font-size: 13px; color: var(--muted); padding: 10px 0; }
+        @media (max-width: 899px) {
+            .board th.when { width: 66px; padding: 4px; }
+            .slot { font-size: 13px; }
+            .picker { position: fixed; left: 0; right: 0; bottom: calc(62px + env(safe-area-inset-bottom, 0px)); z-index: 35; max-height: 56vh; overflow-y: auto; border-radius: 14px 14px 0 0; border-color: #59616f; box-shadow: 0 -12px 30px rgba(0, 0, 0, .5); }
+            .picker.idle { display: none; }
+            .has-sheet #tab-manager { padding-bottom: 56vh; }
+        }
+
         /* 對話框與提示 */
         .scrim { position: fixed; inset: 0; z-index: 50; background: rgba(5, 7, 10, .7); display: flex; align-items: center; justify-content: center; padding: 16px; }
         .scrim .panel { width: 100%; max-width: 330px; }
@@ -244,6 +296,9 @@
             .chip .short { display: none; }
             .chip .evt { margin-top: 3px; font-size: 13px; }
             .two { grid-template-columns: 1fr 1fr; align-items: start; }
+            .board-wrap { grid-template-columns: minmax(0, 1fr) 340px; align-items: start; }
+            .picker { position: sticky; top: 84px; max-height: calc(100vh - 100px); overflow-y: auto; }
+            .board th.when { width: 128px; }
             .hero { min-height: calc(100vh - 150px); justify-content: center; }
             .house { margin-top: 30px; }
         }
@@ -378,10 +433,26 @@
         <!-- 手動排班 -->
         <section id="tab-manager" class="stack" hidden>
             <div class="row">
-                <h2 style="font-size:18px; flex:1 1 auto">手動排班</h2>
-                <select id="manager-week-selector" onchange="renderManagerBoard()" aria-label="選擇排班週次"></select>
+                <button class="btn" onclick="stepBoard(-1)" aria-label="上個月">‹</button>
+                <select id="board-month" onchange="setBoardMonth(this.value)" aria-label="排班月份"></select>
+                <button class="btn" onclick="stepBoard(1)" aria-label="下個月">›</button>
+                <strong id="board-gap" class="grow"></strong>
+                <button class="btn" onclick="nextGap()">下一個空格</button>
+                <button class="btn" onclick="autoFillBoard()">自動補空格</button>
             </div>
-            <div id="manager-board-container" class="cards"></div>
+            <div class="board-wrap">
+                <div class="stack">
+                    <div id="manager-board-container" class="scroll board-scroll" tabindex="0" role="region" aria-label="整月排班表"></div>
+                    <p class="hint legend2"><span><i class="k gap"></i>空格</span><span><i class="k near"></i>連續 3 週以上</span><span><i class="k leave"></i>已請假</span><span>名字下面是這個月排了幾次，或連續幾週</span></p>
+                    <div class="panel stack">
+                        <h2>這個月每個人排了幾次</h2>
+                        <p class="hint">點名字，上面的表會標出他所有的班。次數多的排前面，黃色代表連續 3 週以上都有班。</p>
+                        <div id="board-load" class="scroll" tabindex="0" role="region" aria-label="每個人的排班次數"></div>
+                        <div id="board-free"></div>
+                    </div>
+                </div>
+                <aside id="board-picker" class="panel picker" aria-live="polite"></aside>
+            </div>
         </section>
 
         <!-- 義工設定 -->
@@ -966,10 +1037,11 @@
                 || `<p class="empty" style="grid-column:1/-1">${curr ? esc(curr.name) : ''}這段期間沒有排班。</p>`;
         }
         function editSession(rKey) {
-            const w = weekendDates.find(w => w.sessions.some(x => x.rKey === rKey));
-            if (!w) return;
-            renderManagerBoard(w.id);
+            const x = getAllSessionsList().find(z => z.rKey === rKey);
+            if (!x) return;
+            boardMonth = x.ym;
             switchTab('manager');
+            pickSlot(rKey, ROLES.find(role => isGap(x, role)) || ROLES[0]);
         }
 
         // ----- 請假登記 -----
@@ -1085,26 +1157,133 @@
         }
 
         // ----- 管理者：手動與自動排班 -----
-        function renderManagerBoard(weekId) {
-            const select = $('manager-week-selector'), prev = String(weekId || select.value || '1');
-            select.innerHTML = weekendDates.map(w => `<option value="${w.id}">${w.label}</option>`).join('');
-            if (weekendDates.some(w => String(w.id) === prev)) select.value = prev;
-            const week = weekendDates.find(w => String(w.id) === select.value);
-            if (!week) return;
-            const served = servedWeeks(rosters), w = weekNo(week.sessions[0].date);
-            $('manager-board-container').innerHTML = week.sessions.map(x => `<article class="card">
-                <div class="card-h"><b>${x.label}</b></div>
-                ${eventsHtml(x.rKey)}
-                ${rosterOf(x.rKey).map(p => {
-                    const opt = v => `<option value="${esc(v.id)}" ${p.v && p.v.id === v.id ? 'selected' : ''}>${esc(v.name)}${v.staff ? '・全職' : ''}${onLeave(v, x.rKey) ? '（請假）' : askFirst(v, x.s.key) ? '（需先聯絡）' : servedNear(served, v.id, w) ? '（兩週內已排）' : ''}</option>`;
-                    const team = teamOf(teams, x.s.key, p.role), inTeam = volunteers.filter(v => team.some(t => t.id === v.id && !t.intern)), interns = volunteers.filter(v => team.some(t => t.id === v.id && t.intern));
-                    const capable = volunteers.filter(v => (v.roles || []).includes(p.role) && !team.some(t => t.id === v.id));
-                    const isFlex = v => v.flex && !isExtra(x.s.key) && p.role !== '主舞監'; // 禱告會、領袖月會與主舞監本來就不分場次
-                    const able = capable.filter(v => !isFlex(v)), rest = volunteers.filter(v => !capable.includes(v) && !team.some(t => t.id === v.id));
-                    const group = (label, l) => l.length ? `<optgroup label="${label}">${l.map(opt).join('')}</optgroup>` : '';
-                    return `<label class="line"><span>${p.role}</span><select onchange="updateRosterAssignment('${x.rKey}', '${p.role}', this.value)"><option value="">未指派</option>${group('本場固定同工', inTeam)}${group('本場實習', interns)}${group('可跨場支援', capable.filter(isFlex))}${group('可擔任', able)}${group('其他義工', rest)}</select>${p.leave ? '<span class="tag">請假</span>' : ''}</label>`;
-                }).join('')}
-            </article>`).join('');
+        let boardMonth = '', boardPick = null, boardWho = ''; // 目前月份、正在挑人的格子、要標出來的人
+        const dayShort = x => `${x.date.getMonth() + 1}/${x.date.getDate()}`;
+        function setBoardMonth(ym) { boardMonth = ym; boardPick = null; renderManagerBoard(); }
+        function stepBoard(n) { const all = scheduleMonths(), i = all.indexOf(boardMonth) + n; if (all[i]) setBoardMonth(all[i]); }
+        const isOff = x => NO_MEETING.includes(x.rKey);
+        const isGap = (x, role) => !isOff(x) && !volById((rosters[x.rKey] || {})[role]);
+        // 每個人的班：{ id: [{ x, role, w }] }，含前後月份，才看得出跨月的連續服事
+        function allDuties() {
+            const map = {};
+            getAllSessionsList().forEach(x => Object.entries(rosters[x.rKey] || {}).forEach(([role, id]) => (map[id] = map[id] || []).push({ x, role, w: weekNo(x.date) })));
+            return map;
+        }
+        // 連續幾週都有班（含跨月）
+        function streakOf(list, w) {
+            const set = new Set((list || []).map(d => d.w));
+            let a = w, b = w;
+            while (set.has(a - 1)) a--;
+            while (set.has(b + 1)) b++;
+            return b - a + 1;
+        }
+        const dutyText = l => { // 同一天同崗位的兩場合併成「×2」
+            const m = new Map();
+            l.forEach(d => { const k = `${dayShort(d.x)} ${d.role}`; m.set(k, (m.get(k) || 0) + 1); });
+            return [...m].map(([k, n]) => k + (n > 1 ? ` ×${n}` : ''));
+        };
+        // 前後一週內的其他班
+        const nearDuties = (list, x) => (list || []).filter(d => d.x.rKey !== x.rKey && Math.abs(d.w - weekNo(x.date)) <= 1);
+
+        function renderManagerBoard() {
+            const months = scheduleMonths();
+            if (!months.includes(boardMonth)) boardMonth = [ymOf(new Date())].find(m => months.includes(m)) || months[0];
+            $('board-month').innerHTML = months.map(m => `<option value="${m}" ${m === boardMonth ? 'selected' : ''}>${ymLabel(m)}</option>`).join('');
+            const list = monthSessions(boardMonth), today = startOfToday(), duties = allDuties();
+            const inMonth = id => (duties[id] || []).filter(d => d.x.ym === boardMonth);
+            const live = list.filter(x => x.date >= today), gaps = Object.fromEntries(ROLES.map(role => [role, live.filter(x => isGap(x, role)).length]));
+            const total = Object.values(gaps).reduce((a, b) => a + b, 0);
+            $('board-gap').textContent = !live.length ? '這個月已經結束' : total ? `還缺 ${total} 格` : '全部排好了';
+            let prevW = null;
+            $('manager-board-container').innerHTML = `<table class="board"><thead><tr><th class="when">場次</th>${ROLES.map(role => `<th>${role}${gaps[role] ? `<b>缺 ${gaps[role]}</b>` : ''}</th>`).join('')}</tr></thead><tbody>${list.map(x => {
+                const w = weekNo(x.date), first = w !== prevW, ev = eventsOf(x.rKey); prevW = w;
+                return `<tr class="${first ? 'week' : ''} ${x.date < today ? 'past' : ''}"><th class="when" scope="row">${dayShort(x)} ${WD[x.date.getDay()]}<small>${x.s.name.split(' ')[1]}${ev.length ? ` ${esc(ev[0])}${ev.length > 1 ? '…' : ''}` : ''}</small></th>${isOff(x) ? `<td colspan="${ROLES.length}" class="hint">暫停聚會</td>` : rosterOf(x.rKey).map(p => {
+                    const run = p.v ? streakOf(duties[p.v.id], w) : 0, picked = boardPick && boardPick.rKey === x.rKey && boardPick.role === p.role;
+                    const cls = [!p.v ? 'gap' : p.leave ? 'leave' : run >= 3 ? 'near' : run === 2 ? 'soft' : '', picked ? 'pick' : '', p.v && p.v.id === boardWho ? 'who' : ''].join(' ');
+                    return `<td><button type="button" class="slot ${cls}" data-k="${x.rKey}" data-r="${p.role}" onclick="pickSlot('${x.rKey}', '${p.role}')" aria-label="${dayShort(x)} ${x.s.name} ${p.role}：${p.v ? `${esc(p.v.name)}，這個月 ${inMonth(p.v.id).length} 次${run >= 2 ? `，連續 ${run} 週` : ''}${p.leave ? '，已請假' : ''}` : '空格'}">${p.v ? `${esc(p.v.name)}<small>${p.leave ? '請假' : run >= 2 ? `連 ${run} 週` : `${inMonth(p.v.id).length} 次`}</small>` : '＋'}</button></td>`;
+                }).join('')}</tr>`;
+            }).join('')}</tbody></table>`;
+            renderLoad(list, duties);
+            renderPicker(duties);
+        }
+
+        function renderLoad(list, duties) {
+            const weeks = [...new Set(list.map(x => weekNo(x.date)))], label = w => { const l = list.filter(x => weekNo(x.date) === w); return dayShort(l[0]) + (l.length > 1 && +l[l.length - 1].date !== +l[0].date ? `–${dayShort(l[l.length - 1])}` : ''); };
+            const rows = volunteers.map(v => ({ v, d: (duties[v.id] || []).filter(d => d.x.ym === boardMonth) })).filter(o => o.d.length).sort((a, b) => b.d.length - a.d.length);
+            $('board-load').innerHTML = rows.length ? `<table class="load"><thead><tr><th>姓名</th><th>次數</th><th>最長連續</th>${weeks.map(w => `<th>${label(w)}</th>`).join('')}</tr></thead><tbody>${rows.map(({ v, d }) => {
+                const most = Math.max(...d.map(z => streakOf(duties[v.id], z.w)));
+                return `<tr class="${v.id === boardWho ? 'on' : ''}"><th scope="row"><button type="button" onclick="markWho('${esc(v.id)}')" aria-pressed="${v.id === boardWho}">${esc(v.name)}</button>${v.staff ? '<span class="ft">全職</span>' : ''}</th><td class="total">${d.length}</td><td class="${most >= 3 ? 'near' : ''}">${most > 1 ? `${most} 週` : '–'}</td>${weeks.map(w => {
+                    const l = d.filter(z => z.w === w), near = l.length && streakOf(duties[v.id], w) >= 3;
+                    return `<td class="${near ? 'near' : ''}">${l.map(z => `${WD[z.x.date.getDay()]}・${z.role}`).join('<br>')}</td>`;
+                }).join('')}</tr>`;
+            }).join('')}</tbody></table>` : '<p class="hint">這個月還沒有排班。</p>';
+            const free = volunteers.filter(v => !v.staff && (v.roles || []).length && !rows.some(o => o.v === v));
+            $('board-free').innerHTML = free.length ? `<p class="hint">這個月還沒排到的義工：${free.map(v => `${esc(v.name)}（${v.roles.join('、')}）`).join('、')}</p>` : '';
+        }
+        function markWho(id) {
+            boardWho = boardWho === id ? '' : id;
+            renderManagerBoard();
+            const el = document.querySelector('.slot.who');
+            if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        }
+
+        // 挑人：依合適程度分組，同組內這個月次數少、離上次服事久的排前面
+        function candidates(x, role, duties) {
+            const slot = rosters[x.rKey] || {}, groups = { best: [], near: [], flex: [], staff: [], ask: [], no: [], other: [] };
+            volunteers.forEach(v => {
+                if (v.id === slot[role]) return;
+                const all = duties[v.id] || [], near = nearDuties(all, x), able = (v.roles || []).includes(role);
+                const same = ROLES.find(q => q !== role && slot[q] === v.id), w = weekNo(x.date);
+                const intern = teamOf(teams, x.s.key, role).some(t => t.id === v.id && t.intern);
+                const c = { v, near, intern, count: all.filter(d => d.x.ym === x.ym).length, dates: all.filter(d => d.x.ym === x.ym || near.includes(d)), gap: Math.min(99, ...all.filter(d => d.w !== w).map(d => Math.abs(d.w - w))) };
+                c.block = onLeave(v, x.rKey) ? '這場請假' : same ? `同一場已排${same}` : '';
+                if (!able && !intern) { if (!c.block) groups.other.push(c); return; }
+                (c.block ? groups.no : intern ? groups.other : v.staff ? groups.staff : canAuto(v, x.s.key) ? (near.length ? groups.near : groups.best) : v.flex && !askFirst(v, x.s.key) ? groups.flex : groups.ask).push(c);
+            });
+            Object.values(groups).forEach(l => l.sort((a, b) => !!a.near.length - !!b.near.length || a.count - b.count || b.gap - a.gap));
+            return groups;
+        }
+        function renderPicker(duties = allDuties()) {
+            const el = $('board-picker'), x = boardPick && monthSessions(boardMonth).find(z => z.rKey === boardPick.rKey);
+            document.body.classList.toggle('has-sheet', !!x);
+            el.classList.toggle('idle', !x);
+            if (!x) { boardPick = null; el.innerHTML = '<h2>點一個格子來排人</h2><p class="hint" style="margin-top:8px">這裡會列出誰最適合，以及他這個月已經排了幾次、是哪幾天。</p>'; return; }
+            const { rKey, role } = boardPick, now = volById((rosters[rKey] || {})[role]), g = candidates(x, role, duties);
+            const card = c => `<button type="button" class="cand" ${c.block ? 'disabled' : ''} onclick="assignPick('${esc(c.v.id)}')"><b>${nameHtml(c.v)}${c.intern ? ' <span class="tag">實習</span>' : ''}</b><span class="n"><strong>${c.count}</strong> 次</span><small>${c.block ? `${c.block}。` : ''}${c.dates.length ? [...dutyText(c.near).map(t => `<em>${t}</em>`), ...dutyText(c.dates.filter(d => !c.near.includes(d)))].join('、') : '這個月還沒排'}</small></button>`;
+            const grp = (title, l) => l.length ? `<p class="grp">${title}</p>${l.map(card).join('')}` : '';
+            const fold = (title, l) => l.length ? `<details><summary>${title}（${l.length}）</summary>${l.map(card).join('')}</details>` : '';
+            const nowNear = now ? nearDuties(duties[now.id], x) : [];
+            el.innerHTML = `<div class="row"><h2 class="grow">${dayShort(x)} ${x.s.name}　${role}</h2><button class="btn small" onclick="closePicker()">關閉</button></div>
+                ${eventsHtml(rKey)}
+                ${now ? `<div class="row" style="margin-top:10px"><span class="grow">現在是 <b>${esc(now.name)}</b>${onLeave(now, rKey) ? ' <span class="tag bad">請假</span>' : ''}${nowNear.length ? `<br><small class="hint">前後一週還有：${dutyText(nowNear).join('、')}</small>` : ''}</span><button class="btn small danger" onclick="assignPick('')">清空</button></div>` : ''}
+                ${g.best.length ? grp('最適合：前後一週都沒有班', g.best) : '<p class="grp">沒有「前後一週都沒班」的人，請從下面挑。</p>'}
+                ${grp('可以排，但前後一週也有班', g.near)}${grp('可跨場支援', g.flex)}${grp('全職同工（缺人時）', g.staff)}${grp('不是他的場次，需先聯絡', g.ask)}
+                ${fold('不能排：請假或同場已有崗位', g.no)}${fold('其他人：崗位沒有勾選或實習', g.other)}`;
+        }
+        function pickSlot(rKey, role) {
+            boardPick = { rKey, role };
+            renderManagerBoard();
+            $('board-picker').scrollTop = 0;
+            const el = document.querySelector('.slot.pick');
+            if (!el) return;
+            el.focus({ preventScroll: true });
+            const box = el.getBoundingClientRect(), sheet = window.innerWidth < 900 ? window.innerHeight * .4 : window.innerHeight - 60;
+            if (box.top < 90 || box.bottom > sheet) window.scrollBy({ top: box.top - 130 });
+        }
+        function closePicker() { boardPick = null; renderManagerBoard(); }
+        function assignPick(id) { if (boardPick) updateRosterAssignment(boardPick.rKey, boardPick.role, id); }
+        function nextGap() {
+            const today = startOfToday(), all = monthSessions(boardMonth).filter(x => x.date >= today).flatMap(x => ROLES.filter(role => isGap(x, role)).map(role => ({ rKey: x.rKey, role })));
+            if (!all.length) { showToast('這個月沒有空格了'); return; }
+            const order = monthSessions(boardMonth).flatMap(x => ROLES.map(role => x.rKey + role)), at = boardPick ? order.indexOf(boardPick.rKey + boardPick.role) : -1;
+            const n = all.find(g => order.indexOf(g.rKey + g.role) > at) || all[0];
+            pickSlot(n.rKey, n.role);
+        }
+        function autoFillBoard() {
+            renderAutoMonths();
+            $('auto-month').value = boardMonth;
+            if ($('auto-month').value !== boardMonth) { showToast('過去的月份不能自動排班'); return; }
+            autoGenerateRoster();
         }
         function updateRosterAssignment(rKey, role, volId) {
             saveChange(state => {
@@ -1300,7 +1479,8 @@
                 $(`tab-${t}`).hidden = t !== tab;
                 if (t === tab) $(`nav-${t}`).setAttribute('aria-current', 'page'); else $(`nav-${t}`).removeAttribute('aria-current');
             });
-            $('top-me-bar').hidden = tab === 'home';
+            $('top-me-bar').hidden = tab === 'home' || tab === 'manager';
+            document.body.classList.toggle('has-sheet', tab === 'manager' && !!boardPick);
             window.scrollTo(0, 0);
         }
         function setManagerMode(on) {
