@@ -745,9 +745,27 @@
             job?.resolve(token);
         }
 
+        // 請假勾了還沒存，或有視窗開著時，不要自動更新畫面
+        const isEditing = () => isSaving || [...document.querySelectorAll('.unavail-checkbox')].some(c => c.checked !== c.defaultChecked) || [...document.querySelectorAll('.scrim')].some(m => !m.hidden);
+        // 手機會留著舊網頁：每次打開或切回來，比對網站檔案的更新時間，有新版就自動換上
+        async function checkNewVersion() {
+            try {
+                const res = await fetch(location.pathname, { method: 'HEAD', cache: 'no-store' });
+                const latest = Date.parse(res.headers.get('last-modified')), mine = Date.parse(document.lastModified);
+                if (!res.ok || !latest || !mine || latest <= mine + 1000 || isEditing()) return;
+                if (sessionStorage.getItem('roster_updated') === String(latest)) return; // 同一版只試一次，避免一直重新載入
+                if (isManagerMode) { showToast('網站有新版本，排完後請重新整理'); return; }
+                sessionStorage.setItem('roster_updated', String(latest));
+                sessionStorage.setItem('roster_tab', document.querySelector('nav [aria-current="page"]')?.id.replace('nav-', '') || 'home');
+                location.replace(`${location.pathname}?v=${latest / 1000}`);
+            } catch (e) {}
+        }
+
         // 切回這個分頁時自動抓最新資料，避免看到別人改之前的舊畫面
         document.addEventListener('visibilitychange', async () => {
-            if (document.visibilityState !== 'visible' || !supabaseClient || isSaving) return;
+            if (document.visibilityState !== 'visible') return;
+            checkNewVersion();
+            if (!supabaseClient || isEditing()) return;
             try {
                 const d = await fetchCloud();
                 if (d?.content?.volunteers?.length && d.version !== cloudVersion) {
@@ -1583,6 +1601,9 @@
             weekendDates = generateWeekendDates();
             activeUserId = readLocal('roster_me', '');
             loadDataFromSupabase();
+            const back = sessionStorage.getItem('roster_tab'); // 自動更新後回到原本那一頁
+            if (back) { sessionStorage.removeItem('roster_tab'); if ($(`nav-${back}`) && !['manager', 'profile'].includes(back)) switchTab(back); }
+            checkNewVersion();
         };
     </script>
 </body>
