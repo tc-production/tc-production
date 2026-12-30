@@ -11,7 +11,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
-    <script src="events.js?v=3"></script>
+    <script src="events.js?v=4"></script>
     <style>
         :root {
             color-scheme: dark;
@@ -86,6 +86,8 @@
         /* 只列有聚會的日子：週四、週六、週日（有特會的月份多一欄週五） */
         .cal { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: var(--line); gap: 1px; border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
         .cal.fri { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        .cal.nothu { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .cal.nothu.fri { grid-template-columns: repeat(3, minmax(0, 1fr)); }
         .dow { background: var(--surface); text-align: center; font-size: 13px; color: var(--muted); padding: 6px 0; }
         .dow.on { color: var(--ink); font-weight: 600; }
         .day { background: var(--bg); min-height: 84px; padding: 5px; border: 0; text-align: left; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
@@ -218,6 +220,7 @@
         .board thead b { display: block; color: var(--bad); font-weight: 600; }
         .board th.when { width: 78px; text-align: left; padding: 5px 6px; font-weight: 600; font-size: 13px; line-height: 1.35; background: var(--surface); }
         .board th.when small { display: block; font-weight: 400; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+        .board th.when small.spk { color: var(--cream); font-weight: 500; }
         .board tr.week > * { border-top: 2px solid #59616f; }
         .board tr.past > * { opacity: .6; }
         .slot { position: relative; width: 100%; height: 100%; min-height: 46px; border: 0; background: none; padding: 4px 2px; font-size: 14px; font-weight: 500; line-height: 1.2; overflow-wrap: anywhere; }
@@ -258,7 +261,7 @@
         .cand[disabled] { opacity: .65; cursor: not-allowed; }
         .picker details summary { cursor: pointer; font-size: 13px; color: var(--muted); padding: 10px 0; }
         @media (max-width: 899px) {
-            .board th.when { width: 66px; padding: 4px; }
+            .board th.when { width: 76px; padding: 4px; }
             .slot, .board.plain td { font-size: 13px; }
             .picker { position: fixed; left: 0; right: 0; bottom: calc(62px + env(safe-area-inset-bottom, 0px)); z-index: 35; max-height: 56vh; overflow-y: auto; border-radius: 14px 14px 0 0; border-color: #59616f; box-shadow: 0 -12px 30px rgba(0, 0, 0, .5); }
             .picker.idle { display: none; }
@@ -288,6 +291,8 @@
             main.wrap { padding-top: 24px; }
             .cal { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 2fr); }
             .cal.fri { grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 2fr); }
+            .cal.nothu { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+            .cal.nothu.fri { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 2fr); }
             .day { padding: 8px; min-height: 104px; }
             .chips { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
             .chips.stacked { grid-auto-flow: row; }
@@ -420,7 +425,7 @@
 
         <!-- 同工名單 -->
         <section id="tab-teams" class="stack" hidden>
-            <div><h2 style="font-size:18px">同工名單</h2><p class="hint">依固定服事的場次分組，<span style="color:var(--ok)">綠色是實習</span>，<span style="color:var(--staff)">藍色標記是全職同工</span>，缺人時支援。週四禱告會、領袖月會和小組特會是額外的服事，不分組。</p></div>
+            <div><h2 style="font-size:18px">同工名單</h2><p class="hint">依固定服事的場次分組，<span style="color:var(--ok)">綠色是實習</span>，<span style="color:var(--staff)">藍色標記是全職同工</span>，缺人時支援。小組特會是額外的服事，不分組。</p></div>
             <div id="teams-container" class="cards"></div>
         </section>
 
@@ -475,7 +480,7 @@
                 <label class="field">目前學習／培訓項目<input type="text" id="profile-learning"></label>
                 <div><p class="hint" style="margin-bottom:6px">已勝任崗位（可複選）</p><div id="profile-roles" class="checks"></div></div>
                 <div class="checks"><label><input type="checkbox" id="profile-staff">全職同工</label><label><input type="checkbox" id="profile-flex">可跨場支援</label></div>
-                <div><p class="hint" style="margin-bottom:6px">可服事場次（預設是自己的場次、禱告會、領袖月會和特會。沒勾的不會自動排，要先聯絡再手動安排）</p><div id="profile-avail" class="checks"></div></div>
+                <div><p class="hint" style="margin-bottom:6px">可服事場次（沒勾的場次，排班時會提醒你先聯絡。禱告會、領袖月會和特會都不自動排，由你邀約後手動安排）</p><div id="profile-avail" class="checks"></div></div>
                 <div class="row"><span id="pin-status" class="hint grow"></span><button id="pin-reset-btn" class="btn small" onclick="resetPin()">重設密碼</button></div>
                 <div class="row"><button class="btn main grow" onclick="saveProfile()">更新資料</button><button class="btn" onclick="addNewVolunteerPrompt()">新增義工</button></div>
                 <button class="btn" onclick="restoreFromLocalStorage()">救回這台裝置的舊請假紀錄</button>
@@ -532,14 +537,15 @@
 
         const ROLES = ['主舞監', '舞監', 'VJ', 'PPR', '燈光'];
         const SESSIONS = [
-            { key: 'Thu_1930', name: '週四 19:30', day: 'Thu', masterLabel: 'Thu' },
+            { key: 'Thu_1930', name: '週四 19:30', day: 'Thu', masterLabel: 'Thu', manual: true, adminOnly: true },
             { key: 'Fri_SP', name: '週五 整天', day: 'Fri', masterLabel: 'Fri 小組特會', title: '小組特會', manual: true, dates: ['2027/4/30'] },
-            { key: 'Sat_1000', name: '週六 10:00', day: 'Sat', masterLabel: 'Sat 領袖月會', title: '領袖月會', dates: ['2027/1/9', '2027/5/15', '2027/7/17', '2027/9/11', '2027/11/6'] }, // 只有這幾天
+            { key: 'Sat_1000', name: '週六 10:00', day: 'Sat', masterLabel: 'Sat 領袖月會', title: '領袖月會', manual: true, adminOnly: true, dates: ['2027/1/9', '2027/5/15', '2027/7/17', '2027/9/11', '2027/11/6'] }, // 只有這幾天
             { key: 'Sat_1900', name: '週六 19:00', day: 'Sat', masterLabel: 'Sat' },
             { key: 'Sun_0930', name: '週日 09:30', day: 'Sun', masterLabel: 'Sun 上午' },
             { key: 'Sun_1400', name: '週日 14:00', day: 'Sun', masterLabel: 'Sun 下午' }
         ];
 
+        // adminOnly：禱告會和領袖月會由管理者另外邀約，班表只有管理者看得到，也不開放登記請假。manual：不自動排班
         const isExtra = sKey => sKey.startsWith('Thu') || SESSIONS.some(s => s.key === sKey && s.title); // 禱告會、領袖月會、特會是額外的服事，不分固定場次
         let isManagerMode = false, managerToken = null, activeUserId = ""; // 管理者身分由雲端驗證，網頁不保存密碼
         let volunteers = []; // 只顯示雲端或這台裝置上次的資料，不放預設名單
@@ -818,7 +824,7 @@
         }
         function sessionsOn(d) {
             const day = ['Sun', '', '', '', 'Thu', 'Fri', 'Sat'][d.getDay()];
-            return SESSIONS.filter(s => s.day === day && (!s.dates || s.dates.includes(formatDateDisplay(d)))).map(s => ({
+            return SESSIONS.filter(s => s.day === day && (isManagerMode || !s.adminOnly) && (!s.dates || s.dates.includes(formatDateDisplay(d)))).map(s => ({
                 rKey: `${formatDateKey(d)}_${s.key}`, date: d, s, ym: ymOf(d),
                 label: `${formatDateDisplay(d)} ${s.name}`
             }));
@@ -863,6 +869,8 @@
         const sessionName = s => s.title || (s.key === 'Thu_1930' ? '週四禱告會' : s.name);
         const onLeave = (v, rKey) => !!v && (v.unavail || []).includes(rKey);
         const eventsOf = rKey => (window.SESSION_EVENTS || {})[rKey] || []; // 特別環節，資料在 events.js
+        const speakerOf = rKey => (window.SESSION_SPEAKERS || {})[rKey] || ''; // 講員，資料在 events.js
+        const speakerHtml = rKey => speakerOf(rKey) ? `<small class="spk">${esc(speakerOf(rKey))}</small>` : '';
         const isStop = t => t.includes('暫停聚會');
         const eventsHtml = rKey => { const l = eventsOf(rKey); return l.length ? `<div class="evs">${l.map(t => `<span class="ev ${isStop(t) ? 'stop' : ''}">${esc(t)}</span>`).join('')}</div>` : ''; };
         function rosterOf(rKey) {
@@ -1020,7 +1028,8 @@
             }
             const hasFri = monthSessions(scheduleMonth).some(x => x.s.day === 'Fri'); // 有週五場次的月份才加寬週五
             $('calendar-grid').classList.toggle('fri', hasFri);
-            const cols = hasFri ? [4, 5, 6, 0] : [4, 6, 0];
+            $('calendar-grid').classList.toggle('nothu', !isManagerMode); // 週四禱告會只有管理者看得到
+            const cols = [...(isManagerMode ? [4] : []), ...(hasFri ? [5] : []), 6, 0];
             let html = cols.map(d => `<div class="dow on">週${WD[d]}</div>`).join('');
             for (let mon = 1 - lead; mon <= days; mon += 7) { // 一列一週，mon 是那週的週一
                 const week = cols.map(d => mon + (d + 6) % 7);
@@ -1075,7 +1084,7 @@
         // ----- 請假登記 -----
         const titled = x => x.label + (x.s.title ? ` ${x.s.title}` : '');
         let unavailAll = false; // 是否暫時顯示其他場次
-        // 只列自己固定服事的場次，加上禱告會、領袖月會，以及已經排到他的場次；沒有固定場次的人列全部
+        // 只列自己固定服事的場次，加上特會，以及已經排到他的場次；沒有固定場次的人列全部
         function homeSessions(v) {
             return v ? TEAM_SESSIONS.filter(s => Object.values(teams[s.key] || {}).some(l => l.some(p => p.id === v.id))) : [];
         }
@@ -1084,11 +1093,11 @@
             const currV = getActiveUser(), month = $('unavail-month-filter').value || 'all', home = homeSessions(currV);
             if (renderUnavailDatesTab.who !== currV?.id) { renderUnavailDatesTab.who = currV?.id; unavailAll = false; }
             $('unavail-user-name').textContent = currV ? currV.name : '請先在上方選擇自己的名字';
-            const list = getAllSessionsList().filter(x => month === 'all' || x.ym === month);
+            const list = getAllSessionsList().filter(x => !x.s.adminOnly && (month === 'all' || x.ym === month));
             const av = currV?.avail?.length ? currV.avail : null, scoped = av || home.length;
             const mine = x => av ? av.includes(x.s.key) || rosterOf(x.rKey).some(p => p.self) : !home.length || isExtra(x.s.key) || home.some(s => s.key === x.s.key) || rosterOf(x.rKey).some(p => p.self);
             const shown = unavailAll ? list : list.filter(mine), hiddenOff = list.filter(x => !mine(x) && onLeave(currV, x.rKey)).length;
-            const names = SESSIONS.filter(z => av ? av.includes(z.key) : isExtra(z.key) || home.some(h => h.key === z.key)).map(sessionName).join('、');
+            const names = SESSIONS.filter(z => !z.adminOnly && (av ? av.includes(z.key) : isExtra(z.key) || home.some(h => h.key === z.key))).map(sessionName).join('、');
             $('unavail-scope').textContent = scoped && !unavailAll ? `顯示你服事的場次：${names}${hiddenOff ? `。其他場次的 ${hiddenOff} 筆請假仍然保留` : ''}` : '';
             $('unavail-more').hidden = !scoped;
             $('unavail-more').textContent = unavailAll ? '只顯示我服事的場次' : '也要請其他場次的假';
@@ -1129,11 +1138,11 @@
             let prevW = null;
             $('master-roster').innerHTML = `<table class="board plain"><thead><tr><th class="when">場次</th>${ROLES.map((role, i) => `<th>${role}${gaps[i] ? `<b>缺 ${gaps[i]}</b>` : ''}</th>`).join('')}</tr></thead><tbody>${list.map(x => {
                 const w = weekNo(x.date), first = w !== prevW; prevW = w;
-                return `<tr class="${first ? 'week' : ''} ${x.date < today ? 'past' : ''}"><th class="when" scope="row">${dayShort(x)} ${WD[x.date.getDay()]}<small>${x.s.name.split(' ')[1]}${eventsOf(x.rKey).length ? ` ${eventsOf(x.rKey).map(esc).join('、')}` : ''}</small></th>${isOff(x) ? `<td colspan="${ROLES.length}" class="hint">暫停聚會</td>` : rosterOf(x.rKey).map(p => `<td class="${p.v ? p.self ? 'mine' : '' : 'gap'}">${p.v ? esc(p.v.name) : '<span class="sr">空缺</span>'}</td>`).join('')}</tr>`;
+                return `<tr class="${first ? 'week' : ''} ${x.date < today ? 'past' : ''}"><th class="when" scope="row">${dayShort(x)} ${WD[x.date.getDay()]}<small>${x.s.name.split(' ')[1]}${eventsOf(x.rKey).length ? ` ${eventsOf(x.rKey).map(esc).join('、')}` : ''}</small>${speakerHtml(x.rKey)}</th>${isOff(x) ? `<td colspan="${ROLES.length}" class="hint">暫停聚會</td>` : rosterOf(x.rKey).map(p => `<td class="${p.v ? p.self ? 'mine' : '' : 'gap'}">${p.v ? esc(p.v.name) : '<span class="sr">空缺</span>'}</td>`).join('')}</tr>`;
             }).join('')}</tbody></table>`;
         }
         function exportRows() {
-            return [['日期場次', '特別環節', ...ROLES], ...getAllSessionsList().map(x => [x.label, eventsOf(x.rKey).join('、') || '-', ...rosterOf(x.rKey).map(p => p.v ? p.v.name : '-')])];
+            return [['日期場次', '講員', '特別環節', ...ROLES], ...getAllSessionsList().map(x => [x.label, speakerOf(x.rKey) || '-', eventsOf(x.rKey).join('、') || '-', ...rosterOf(x.rKey).map(p => p.v ? p.v.name : '-')])];
         }
         function exportCSV() {
             const csv = '\uFEFF' + exportRows().map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
@@ -1237,7 +1246,7 @@
             let prevW = null;
             $('manager-board-container').innerHTML = `<table class="board"><thead><tr><th class="when">場次</th>${ROLES.map(role => `<th>${role}${gaps[role] ? `<b>缺 ${gaps[role]}</b>` : ''}</th>`).join('')}</tr></thead><tbody>${list.map(x => {
                 const w = weekNo(x.date), first = w !== prevW, ev = eventsOf(x.rKey); prevW = w;
-                return `<tr class="${first ? 'week' : ''} ${x.date < today ? 'past' : ''}"><th class="when" scope="row">${dayShort(x)} ${WD[x.date.getDay()]}<small>${x.s.name.split(' ')[1]}${ev.length ? ` ${esc(ev[0])}${ev.length > 1 ? '…' : ''}` : ''}</small></th>${isOff(x) ? `<td colspan="${ROLES.length}" class="hint">暫停聚會</td>` : rosterOf(x.rKey).map(p => {
+                return `<tr class="${first ? 'week' : ''} ${x.date < today ? 'past' : ''}"><th class="when" scope="row">${dayShort(x)} ${WD[x.date.getDay()]}<small>${x.s.name.split(' ')[1]}${ev.length ? ` ${esc(ev[0])}${ev.length > 1 ? '…' : ''}` : ''}</small>${speakerHtml(x.rKey)}</th>${isOff(x) ? `<td colspan="${ROLES.length}" class="hint">暫停聚會</td>` : rosterOf(x.rKey).map(p => {
                     const run = p.v ? streakOf(duties[p.v.id], w) : 0, picked = boardPick && boardPick.rKey === x.rKey && boardPick.role === p.role;
                     const cls = [!p.v ? 'gap' : p.leave ? 'leave' : run >= 3 ? 'near' : run === 2 ? 'soft' : '', picked ? 'pick' : '', p.v && p.v.id === boardWho ? 'who' : ''].join(' ');
                     return `<td><button type="button" class="slot ${cls}" data-k="${x.rKey}" data-r="${p.role}" onclick="pickSlot('${x.rKey}', '${p.role}')" aria-label="${dayShort(x)} ${x.s.name} ${p.role}：${p.v ? `${esc(p.v.name)}，這個月 ${inMonth(p.v.id).length} 次${run >= 2 ? `，連續 ${run} 週` : ''}${p.leave ? '，已請假' : ''}` : '空格'}">${p.v ? `${esc(p.v.name)}<small>${p.leave ? '請假' : run >= 2 ? `連 ${run} 週` : `${inMonth(p.v.id).length} 次`}</small>` : '＋'}</button></td>`;
@@ -1367,8 +1376,7 @@
 
         // 自動排班規則：
         // 1. 只補空的崗位，已排好的不動。 2. 同一人兩週最多一次（因此同一場也只會有一個崗位）。
-        // 3. 避開請假；義工只排自己固定的場次、週四禱告會和領袖月會。小組特會不自動排。 4. 全職同工只在缺人時支援。 5. 先排週末聚會，再用剩下的人排禱告會、領袖月會與特會。
-        // 6. 真的沒有人就留空。會試排多次，選空缺最少的一版。
+        // 3. 避開請假；義工只排自己固定的場次。禱告會、領袖月會和小組特會不自動排。 4. 全職同工只在缺人時支援。 5. 真的沒有人就留空。會試排多次，選空缺最少的一版。
         function planRosters(state, sessions, tries = 150) {
             const able = {}, byId = Object.fromEntries(state.volunteers.map(v => [v.id, v]));
             const ableFor = (sKey, role) => able[sKey + role] = able[sKey + role] || [...new Set([...autoCandidates(state, sKey, role), ...state.volunteers.filter(v => v.staff && (v.roles || []).includes(role))])].filter(v => canAuto(v, sKey, state.teams || {}));
@@ -1418,7 +1426,7 @@
             return best;
         }
         function autoGenerateRoster() {
-            if (!confirm(`要自動排「${rangeLabel()}」嗎？\n\n・只補空的崗位，已排好的不會改\n・同一人兩週最多排一次，同一場只排一個崗位\n・義工只排自己的場次、週四禱告會和領袖月會（小組特會不自動排）\n・避開請假，全職同工只在缺人時支援\n・沒有人可排的會留空，再由你手動調整`)) return;
+            if (!confirm(`要自動排「${rangeLabel()}」嗎？\n\n・只補空的崗位，已排好的不會改\n・同一人兩週最多排一次，同一場只排一個崗位\n・義工只排自己的場次（禱告會、領袖月會和小組特會由你手動安排）\n・避開請假，全職同工只在缺人時支援\n・沒有人可排的會留空，再由你手動調整`)) return;
             const sessions = autoRange();
             let result = null;
             saveChange(state => {
@@ -1525,6 +1533,9 @@
         }
         function setManagerMode(on) {
             isManagerMode = on;
+            weekendDates = generateWeekendDates(); // 管理者才看得到的場次，登入登出時要重算
+            selectedDay = '';
+            boardPick = null;
             if (on) loadPinList(); else { pinned = new Set(); activeUserId = readLocal('roster_me', ''); }
             $('role-mode-btn').textContent = on ? '登出管理' : '管理者登入';
             ['manager-control-box', 'nav-manager', 'nav-profile'].forEach(id => $(id).hidden = !on);
