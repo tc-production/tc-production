@@ -299,3 +299,47 @@ window.SESSION_SPEAKERS = {
     "2027/12/26_Sun_0930": "廖文華牧師",
     "2027/12/26_Sun_1400": "廖文華牧師"
 };
+
+// 週末歌單（週六晚堂、週日上午、週日下午同一份），用週六日期對應。每首是 [歌名, YouTube 影片代碼]。2026-12-30 更新
+window.WEEK_SONGS = {
+    "2027/1/2": {
+        theme: "神的異象", songs: [
+            ["新造的自己 Ciptaan Baru", "gvYZBHOV1BU"],
+            ["祢是一切 Segalanya", "xNDzH1yYbE8"],
+            ["這一生年日 JPCC", "o-LqAPhYwwg"],
+            ["夢想和異象 Mimpi dan Penglihatan", "hpBSwF978pw"]
+        ]
+    },
+    "2027/1/9": {
+        theme: "為著福音", songs: [
+            ["我已決定 Pilihanku", "Z3g3lo_YQqw"],
+            ["我渴望宣揚 Kumau B'ritakan", "8mamPBfDBa4"],
+            ["因為愛 Hanya Karena Kasih", "dMecIQdopNA"],
+            ["只為祢國祢名 Hidupku Bagi KerajaanMu", "bkwVUUmcnT0"]
+        ]
+    },
+    "2027/1/16": {
+        theme: "跟隨耶穌", songs: [
+            ["喜樂歡笑 Tertawa", "0q0umEAPpYM"],
+            ["至高者 Maha Tinggi", "Jaj_PcwQ6QE"],
+            ["詩篇63 Mazmur 63", "WNzXPoFLwcU"],
+            ["跟隨耶穌 Mengikut Yesus", "QFN8qPhbpGE"]
+        ]
+    },
+    "2027/1/23": {
+        theme: "親近神", songs: [
+            ["新酒 New Wine", "1ozGKlOzEVc"],
+            ["更深呼求 Deep Cries Out", "w8Qf74Hrf0o"],
+            ["Rest on us GMS", "XpGMZ0EETb0"],
+            ["此刻運行 Mengalirlah S'karang", "M4iCEtvjj_Q"]
+        ]
+    },
+    "2027/1/30": {
+        theme: "生命堅固", songs: [
+            ["偉大能力 Dahsyat", "eHON27kJKo8"],
+            ["得勝的呼喊 Sorak Kemenangan", "noDLHfsX2VQ"],
+            ["祢等候我 Kau Menunggu Hidupku", "4OYHN_RmQmQ"],
+            ["榮耀 Mulia", "nleHqkp4rxo"]
+        ]
+    }
+};

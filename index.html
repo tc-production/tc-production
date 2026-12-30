@@ -11,7 +11,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
-    <script src="events.js?v=4"></script>
+    <script src="events.js?v=5"></script>
     <style>
         :root {
             color-scheme: dark;
@@ -221,6 +221,16 @@
         .board th.when { width: 78px; text-align: left; padding: 5px 6px; font-weight: 600; font-size: 13px; line-height: 1.35; background: var(--surface); }
         .board th.when small { display: block; font-weight: 400; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
         .board th.when small.spk { color: var(--cream); font-weight: 500; }
+        .board tr.songs td { height: auto; min-height: 0; padding: 8px 10px 10px; text-align: left; background: var(--surface); }
+        .songs-h { font-size: 13px; font-weight: 600; color: var(--cream); }
+        .songs-h span { font-weight: 400; color: var(--muted); margin-left: 6px; }
+        .song-list { list-style: none; margin: 4px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 0 16px; }
+        .song-list a { display: flex; align-items: center; gap: 8px; min-height: 38px; font-size: 14px; line-height: 1.35; color: var(--ink); text-decoration: none; }
+        .song-list a:hover { text-decoration: underline; text-underline-offset: 4px; }
+        .song-list a::before { content: '▶'; flex: none; font-size: 11px; color: var(--me); }
+        .card details.songs { border-top: 1px solid var(--line); margin-top: 6px; padding-top: 4px; }
+        .card details.songs summary { cursor: pointer; min-height: 36px; line-height: 36px; font-size: 14px; color: var(--muted); }
+        .pick-session { flex-wrap: wrap; max-width: 100%; }
         .board tr.week > * { border-top: 2px solid #59616f; }
         .board tr.past > * { opacity: .6; }
         .slot { position: relative; width: 100%; height: 100%; min-height: 46px; border: 0; background: none; padding: 4px 2px; font-size: 14px; font-weight: 500; line-height: 1.2; overflow-wrap: anywhere; }
@@ -416,6 +426,7 @@
                 <button class="btn" onclick="stepMaster(1)" aria-label="下個月">›</button>
                 <strong id="master-gap" class="grow"></strong>
             </div>
+            <div class="row"><div id="master-session" class="seg pick-session" role="group" aria-label="篩選場次"></div></div>
             <div id="master-roster" class="scroll board-scroll" tabindex="0" role="region" aria-label="排班總表"></div>
             <div class="row">
                 <button class="btn" onclick="copyToClipboardTable()">複製表格</button>
@@ -871,6 +882,9 @@
         const eventsOf = rKey => (window.SESSION_EVENTS || {})[rKey] || []; // 特別環節，資料在 events.js
         const speakerOf = rKey => (window.SESSION_SPEAKERS || {})[rKey] || ''; // 講員，資料在 events.js
         const speakerHtml = rKey => speakerOf(rKey) ? `<small class="spk">${esc(speakerOf(rKey))}</small>` : '';
+        // 週末歌單，資料在 events.js，用那週的週六日期對應；週六晚堂和週日兩堂同一份
+        const songsOf = x => /^(Sat_1900|Sun_)/.test(x.s.key) ? (window.WEEK_SONGS || {})[formatDateDisplay(x.date.getDay() ? x.date : addDays(x.date, -1))] : undefined;
+        const songList = w => `<ol class="song-list">${w.songs.map(([name, id], i) => `<li><a href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener" aria-label="在 YouTube 播放：${esc(name)}">${i + 1}. ${esc(name)}</a></li>`).join('')}</ol>`;
         const isStop = t => t.includes('暫停聚會');
         const eventsHtml = rKey => { const l = eventsOf(rKey); return l.length ? `<div class="evs">${l.map(t => `<span class="ev ${isStop(t) ? 'stop' : ''}">${esc(t)}</span>`).join('')}</div>` : ''; };
         function rosterOf(rKey) {
@@ -1064,6 +1078,7 @@
                 <div class="card-h"><b>${title}</b>${canEdit ? `<button class="btn small" onclick="editSession('${x.rKey}')">編輯</button>` : ''}</div>
                 ${eventsHtml(x.rKey)}
                 ${r.map(p => `<div class="line ${p.self ? 'self' : ''}"><span>${p.role}</span><span class="who ${p.v ? '' : 'none'}">${p.v ? nameHtml(p.v) : '未排'}</span>${p.leave ? '<span class="tag">請假</span>' : ''}</div>`).join('')}
+                ${songsOf(x) ? `<details class="songs"><summary>歌單：${esc(songsOf(x).theme)}</summary>${songList(songsOf(x))}</details>` : ''}
             </article>`;
         }
         function renderScheduleCards() {
@@ -1129,20 +1144,25 @@
             if (el.options[i] && el.options[i].value !== 'all') { el.selectedIndex = i; renderMasterRoster(); }
         }
         // 大家看的總表：和管理者的整月排班同一個版面，只顯示名字和缺幾個
+        let masterSession = 'all'; // 總表只看哪一個場次，all 是全部
+        function setMasterSession(key) { masterSession = key; renderMasterRoster(); }
         function renderMasterRoster() {
+            const kinds = [['all', '全部'], ['Sat_1900', '週六晚堂'], ['Sun_0930', '週日上午'], ['Sun_1400', '週日下午'], ...(isManagerMode ? [['Thu_1930', '禱告會'], ['Sat_1000', '領袖月會']] : [])];
+            if (!kinds.some(k => k[0] === masterSession)) masterSession = 'all';
+            $('master-session').innerHTML = kinds.map(([k, name]) => `<button type="button" onclick="setMasterSession('${k}')" aria-pressed="${k === masterSession}">${name}</button>`).join('');
             const el = $('admin-month-filter'), now = ymOf(new Date());
             if (!renderMasterRoster.ready && [...el.options].some(o => o.value === now)) { el.value = now; renderMasterRoster.ready = true; } // 第一次打開先看這個月
-            const month = el.value || 'all', today = startOfToday(), list = getAllSessionsList().filter(x => month === 'all' || x.ym === month);
+            const month = el.value || 'all', today = startOfToday(), list = getAllSessionsList().filter(x => (month === 'all' || x.ym === month) && (masterSession === 'all' || x.s.key === masterSession));
             const live = list.filter(x => x.date >= today), gaps = ROLES.map(role => live.filter(x => isGap(x, role)).length), total = gaps.reduce((a, b) => a + b, 0);
             $('master-gap').textContent = live.length ? gapText(total) : '';
             let prevW = null;
-            $('master-roster').innerHTML = `<table class="board plain"><thead><tr><th class="when">場次</th>${ROLES.map((role, i) => `<th>${role}${gaps[i] ? `<b>缺 ${gaps[i]}</b>` : ''}</th>`).join('')}</tr></thead><tbody>${list.map(x => {
+            $('master-roster').innerHTML = !list.length ? '<p class="empty">這個月沒有這個場次。</p>' : `<table class="board plain"><thead><tr><th class="when">場次</th>${ROLES.map((role, i) => `<th>${role}${gaps[i] ? `<b>缺 ${gaps[i]}</b>` : ''}</th>`).join('')}</tr></thead><tbody>${list.map((x, i) => {
                 const w = weekNo(x.date), first = w !== prevW; prevW = w;
-                return `<tr class="${first ? 'week' : ''} ${x.date < today ? 'past' : ''}"><th class="when" scope="row">${dayShort(x)} ${WD[x.date.getDay()]}<small>${x.s.name.split(' ')[1]}${eventsOf(x.rKey).length ? ` ${eventsOf(x.rKey).map(esc).join('、')}` : ''}</small>${speakerHtml(x.rKey)}</th>${isOff(x) ? `<td colspan="${ROLES.length}" class="hint">暫停聚會</td>` : rosterOf(x.rKey).map(p => `<td class="${p.v ? p.self ? 'mine' : '' : 'gap'}">${p.v ? esc(p.v.name) : '<span class="sr">空缺</span>'}</td>`).join('')}</tr>`;
+                return `<tr class="${first ? 'week' : ''} ${x.date < today ? 'past' : ''}"><th class="when" scope="row">${dayShort(x)} ${WD[x.date.getDay()]}<small>${x.s.name.split(' ')[1]}${eventsOf(x.rKey).length ? ` ${eventsOf(x.rKey).map(esc).join('、')}` : ''}</small>${speakerHtml(x.rKey)}</th>${isOff(x) ? `<td colspan="${ROLES.length}" class="hint">暫停聚會</td>` : rosterOf(x.rKey).map(p => `<td class="${p.v ? p.self ? 'mine' : '' : 'gap'}">${p.v ? esc(p.v.name) : '<span class="sr">空缺</span>'}</td>`).join('')}</tr>${songsOf(x) && (!list[i + 1] || songsOf(list[i + 1]) !== songsOf(x)) ? `<tr class="songs"><td colspan="${ROLES.length + 1}"><div class="songs-h">歌單：${esc(songsOf(x).theme)}<span>點歌名開 YouTube</span></div>${songList(songsOf(x))}</td></tr>` : ''}`;
             }).join('')}</tbody></table>`;
         }
         function exportRows() {
-            return [['日期場次', '講員', '特別環節', ...ROLES], ...getAllSessionsList().map(x => [x.label, speakerOf(x.rKey) || '-', eventsOf(x.rKey).join('、') || '-', ...rosterOf(x.rKey).map(p => p.v ? p.v.name : '-')])];
+            return [['日期場次', '講員', '特別環節', '歌單', ...ROLES], ...getAllSessionsList().map(x => [x.label, speakerOf(x.rKey) || '-', eventsOf(x.rKey).join('、') || '-', songsOf(x) ? songsOf(x).songs.map(s => s[0]).join('、') : '-', ...rosterOf(x.rKey).map(p => p.v ? p.v.name : '-')])];
         }
         function exportCSV() {
             const csv = '\uFEFF' + exportRows().map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
