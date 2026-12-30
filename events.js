@@ -305,7 +305,7 @@ window.WEEK_SONGS = {
     "2027/1/2": {
         theme: "神的異象", songs: [
             ["新造的自己 Ciptaan Baru", "gvYZBHOV1BU"],
-            ["祢是一切 Segalanya", "xNDzH1yYbE8"],
+            ["祢是一切 Segalanya", "QTJhxu1RE6A"],
             ["這一生年日 JPCC", "o-LqAPhYwwg"],
             ["夢想和異象 Mimpi dan Penglihatan", "hpBSwF978pw"]
         ]
