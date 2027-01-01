@@ -11,7 +11,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
-    <script src="events.js?v=6"></script>
+    <script src="events.js?v=7"></script>
     <style>
         :root {
             color-scheme: dark;
@@ -1361,7 +1361,7 @@
             }, "排班已更動");
         }
         // 「排班月份」同時決定自動排班與清空的範圍，過去的場次一律不動
-        const NO_MEETING = ['2027/2/6_Sat_1900']; // 暫停聚會的場次，自動排班會跳過
+        const NO_MEETING = ['2027/2/6_Sat_1900', '2027/2/7_Sun_1400']; // 暫停聚會的場次，自動排班會跳過
         function autoRange() {
             const m = $('auto-month').value, today = startOfToday();
             return getAllSessionsList().filter(x => x.date >= today && (m === 'all' || x.ym === m));
